@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ydan Ganosa · P3 Razor</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  :root { --accent: #FF3B2F; --bone: #E9E6E1; --bone-ink: #121214; --bar: 60px; }
+  body { padding-bottom: var(--bar); }
+
+  /* Loud chrome: the whole page's timeline, fixed at the bottom */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--bar); z-index: 30; display: grid; grid-template-columns: auto 1fr auto; align-items: stretch; background: var(--canvas); border-top: 1px solid var(--line); }
+  .bar__name { display: flex; align-items: center; padding: 0 20px; font-weight: 800; letter-spacing: -.03em; font-size: 18px; text-transform: uppercase; border-right: 1px solid var(--line); white-space: nowrap; }
+  .bar__cta { display: flex; align-items: center; padding: 0 22px; font-weight: 800; letter-spacing: -.02em; font-size: 18px; text-transform: uppercase; background: var(--accent); color: var(--accent-ink); text-decoration: none; transition: filter .15s; }
+  .bar__cta:hover { filter: brightness(1.1); }
+  .bar__cta:active { transform: translateY(1px); }
+  .strip { position: relative; display: flex; padding: 10px 0; gap: 0; }
+  .seg { display: block; position: relative; height: 100%; border-radius: 2px; margin: 0 1px; background: #24364F; overflow: hidden; }
+  .seg[data-g="bone"] { background: #4B4A47; }
+  .seg[data-g="red"] { background: #6E2621; }
+  .seg i { position: absolute; inset: 0; background: rgb(255 255 255 / .12); transform-origin: left; transform: scaleX(0); }
+  .seg.done i { transform: scaleX(1); }
+  .stamp { position: absolute; top: 2px; bottom: 2px; width: 2px; background: var(--ink); transform: scaleY(0); transition: transform .18s var(--ease-out); }
+  .stamp.on { transform: scaleY(1); }
+  .stamp.on::before { content: ""; position: absolute; top: -2px; left: -3px; width: 8px; height: 2px; background: var(--ink); }
+  .bar__ph { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); z-index: 2; }
+  .bar__tc { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font: 600 11px/1 var(--font-mono); color: var(--ink); background: rgb(13 14 16 / .85); padding: 4px 6px; border-radius: 3px; z-index: 3; pointer-events: none; }
+
+  /* Cuts: short sections, no pinning, landing whole */
+  .cut { position: relative; min-height: 88vh; display: grid; padding: 9vh var(--gutter); overflow: hidden; }
+  .cut[data-g="bone"] { background: var(--bone); color: var(--bone-ink); --ink-soft: #55534F; --line: #CFCBC4; }
+  .cut[data-g="red"] { background: var(--accent); color: var(--accent-ink); --ink-soft: #4A1410; }
+  .cut .in { transition: clip-path .26s var(--ease-out), transform .26s var(--ease-out); }
+  .cut:not(.seen) .in { clip-path: inset(0 100% 0 0); transform: translateX(-2vw); }
+  .cut.seen .in { clip-path: inset(0 0 0 0); }
+  .cut .in:nth-child(2) { transition-delay: .05s; }
+  .cut .in:nth-child(3) { transition-delay: .1s; }
+  body.jolt { animation: jolt .1s steps(2) 1; }
+  @keyframes jolt { 50% { transform: translateX(4px); } }
+
+  .hero { min-height: calc(100vh - var(--bar)); align-content: end; padding-bottom: 7vh; }
+  .hero h1 { font-size: clamp(4.4rem, 19vw, 20rem); font-weight: 800; letter-spacing: -.05em; line-height: .8; text-transform: uppercase; }
+  .hero h1 .wd { display: inline-block; white-space: nowrap; }
+  .hero h1 .ch { display: inline-block; }
+  .is-intro .hero h1 .ch { visibility: hidden; }
+  .hero .meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-top: 3.2vh; font-size: clamp(1rem, 1.5vw, 1.25rem); }
+  .hero .meta p { max-width: 32ch; }
+  .razor { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); left: -4px; z-index: 3; }
+  .razor.go { animation: razor .42s var(--ease-out) forwards; }
+  @keyframes razor { from { left: -4px; } to { left: 101%; } }
+
+  .word { align-content: center; }
+  .word h2 { font-size: clamp(4rem, 17vw, 17rem); font-weight: 800; letter-spacing: -.065em; line-height: .82; text-transform: uppercase; }
+  .word p { font-size: clamp(1.1rem, 2vw, 1.6rem); max-width: 30ch; margin-top: 3vh; letter-spacing: -.01em; line-height: 1.3; }
+  .word.trail { justify-items: end; text-align: right; }
+  .word .mono { font-size: 12px; color: var(--ink-soft); margin-bottom: 2vh; }
+
+  .stat { align-content: center; }
+  .stat h2 { font-size: clamp(3rem, 10vw, 10rem); letter-spacing: -.06em; }
+  .stat p { font-size: clamp(1.1rem, 2vw, 1.6rem); margin-top: 2vh; max-width: 26ch; }
+
+  .reels { align-content: center; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 1.6vw, 22px); }
+  .reels .ph { aspect-ratio: 9/16; border-radius: 4px; }
+  .reels .in:nth-child(2) { margin-top: 8vh; }
+  .reels .in:nth-child(3) { margin-top: -4vh; }
+
+  .about { min-height: 70vh; align-content: center; }
+  .about p { max-width: 46ch; font-size: 1.05rem; color: var(--ink-soft); }
+  .about p:first-child { color: var(--ink); font-size: clamp(1.3rem, 2.4vw, 2rem); line-height: 1.3; letter-spacing: -.015em; max-width: 30ch; margin-bottom: 18px; }
+
+  .contact { min-height: calc(100vh - var(--bar)); align-content: center; gap: 4vh; }
+  .contact h2 { font-size: clamp(3.4rem, 12vw, 12rem); font-weight: 800; letter-spacing: -.065em; line-height: .84; text-transform: uppercase; }
+  .contact .btn { background: var(--accent-ink); color: var(--ink); font-size: 18px; padding: 20px 26px; }
+  .contact .btn:hover { background: #2A0B08; }
+  .contact .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .contact .socials a { background: var(--accent-ink); color: var(--ink); border-color: transparent; }
+  .contact .socials .mono { color: #E9A49D; }
+  .contact .soft, .contact .proto-meta { color: #3B0F0B; }
+  .contact .cta-switch { background: rgb(22 8 6 / .15); border-color: rgb(22 8 6 / .3); }
+  .contact .cta-switch button { color: #3B0F0B; }
+  .contact .cta-switch button[aria-pressed="true"] { background: var(--accent-ink); color: var(--ink); }
+
+  @media (max-width: 760px) {
+    :root { --bar: 52px; }
+    .bar__name { font-size: 14px; padding: 0 12px; }
+    .bar__cta { font-size: 14px; padding: 0 14px; }
+    .reels { grid-template-columns: repeat(2, 1fr); }
+    .reels .in:nth-child(3) { display: none; }
+  }
+</style>
+</head>
+<body class="is-intro">
+<main>
+  <section class="cut hero seen" data-g="dark" data-name="Intro">
+    <div class="razor" id="razor" aria-hidden="true"></div>
+    <h1 aria-label="Ydan Ganosa" id="name"></h1>
+    <div class="meta"><p>Short-form editor. I cut reels at the speed people actually watch.</p><span class="mono soft">Reels · TikTok · Shorts</span></div>
+  </section>
+
+  <section class="cut stat" data-g="bone" data-name="Seconds">
+    <h2 class="in">You get about one second.</h2>
+    <p class="in">Before the thumb moves on. I build every edit around that second.</p>
+  </section>
+
+  <section class="cut reels" data-g="dark" data-name="Reels A">
+    <div class="in ph"><span class="ph__tag">Reel 01 · placeholder</span></div>
+    <div class="in ph"><span class="ph__tag">Reel 02 · placeholder</span></div>
+    <div class="in ph"><span class="ph__tag">Reel 03 · placeholder</span></div>
+  </section>
+
+  <section class="cut word" data-g="dark" data-name="Hook">
+    <h2 class="in">Hook.</h2><p class="in">The strongest frame goes first. No warm-up, no logo sting.</p>
+  </section>
+  <section class="cut word trail" data-g="bone" data-name="Pace">
+    <h2 class="in">Pace.</h2><p class="in">Every pause that doesn't earn its place comes out.</p>
+  </section>
+  <section class="cut word" data-g="dark" data-name="Captions">
+    <h2 class="in">Captions.</h2><p class="in">Timed to the word and the beat. Readable with the sound off.</p>
+  </section>
+  <section class="cut word trail" data-g="red" data-name="Sound">
+    <h2 class="in">Sound.</h2><p class="in">Hits and silence placed like cuts.</p>
+  </section>
+  <section class="cut word" data-g="dark" data-name="Loop">
+    <h2 class="in">Loop.</h2><p class="in">The last frame hands back to the first, so they watch it twice.</p>
+  </section>
+
+  <section class="cut reels" data-g="bone" data-name="Reels B">
+    <div class="in ph"><span class="ph__tag">Reel 04 · placeholder</span></div>
+    <div class="in ph"><span class="ph__tag">Reel 05 · placeholder</span></div>
+    <div class="in ph"><span class="ph__tag">Reel 06 · placeholder</span></div>
+  </section>
+
+  <section class="cut about" data-g="dark" data-name="About">
+    <p class="in">I'm Ydan. Fast on the timeline, slow on the details.</p>
+    <p class="in">Placeholder bio. A few honest lines about where you edit from and who you edit for.</p>
+  </section>
+
+  <section class="cut contact" data-g="red" data-name="Contact" id="contact">
+    <h2 class="in">Send me<br>the footage.</h2>
+    <div class="in row" data-cta data-active="email">
+      <a data-variant="email" class="btn" href="mailto:hello@ydanganosa.com">Email me</a>
+      <span data-variant="email" class="mono soft">hello@ydanganosa.com</span>
+      <a data-variant="call" class="btn" href="#">Book a call</a>
+      <span data-variant="call" class="mono soft">15 min video call</span>
+      <ul class="socials" data-variant="socials">
+        <li><a href="#">Instagram <span class="mono">@ydan.edits</span></a></li>
+        <li><a href="#">TikTok <span class="mono">@ydan.edits</span></a></li>
+        <li><a href="#">YouTube <span class="mono">@ydanganosa</span></a></li>
+      </ul>
+    </div>
+    <div class="in proto-meta">
+      <div class="cta-switch" role="group" aria-label="Prototype: compare end actions">
+        <button data-pick="email">Email</button><button data-pick="call">Book a call</button><button data-pick="socials">Socials</button>
+      </div>
+      <span>Prototype control · contacts are placeholders · <a href="index.html">all prototypes</a></span>
+    </div>
+  </section>
+</main>
+
+<nav class="bar" aria-label="Timeline">
+  <span class="bar__name">Ydan Ganosa</span>
+  <div class="strip" id="strip"><div class="bar__ph" id="bph"></div><span class="bar__tc" id="tc">00:00:00:00</span></div>
+  <a class="bar__cta" href="#contact">Contact</a>
+</nav>
+
+<script src="shared/cta.js"></script>
+<script>
+(() => {
+  const cuts = [...document.querySelectorAll(".cut")];
+  const strip = document.getElementById("strip"), bph = document.getElementById("bph"), tc = document.getElementById("tc");
+  let segs = [], stamps = [], passed = 0;
+
+  // Name letters, cut in one frame at a time
+  const nameEl = document.getElementById("name");
+  ["Ydan", "Ganosa"].forEach((word, wi) => {
+    const w = document.createElement("span"); w.className = "wd"; w.setAttribute("aria-hidden", "true");
+    word.split("").forEach((ch) => { const s = document.createElement("span"); s.className = "ch"; s.textContent = ch; w.appendChild(s); });
+    nameEl.appendChild(w); if (wi === 0) nameEl.appendChild(document.createTextNode(" "));
+  });
+
+  function build() {
+    strip.querySelectorAll(".seg,.stamp").forEach((n) => n.remove());
+    const total = document.documentElement.scrollHeight - innerHeight;
+    segs = cuts.map((c) => {
+      const s = document.createElement("a");
+      s.className = "seg"; s.dataset.g = c.dataset.g; s.href = "#"; s.setAttribute("aria-label", c.dataset.name);
+      s.style.flex = c.offsetHeight; s.innerHTML = "<i></i>";
+      s.addEventListener("click", (e) => { e.preventDefault(); scrollTo({ top: c.offsetTop, behavior: TC.reduced ? "auto" : "smooth" }); });
+      strip.appendChild(s); return s;
+    });
+    stamps = cuts.slice(1).map(() => { const st = document.createElement("span"); st.className = "stamp"; strip.appendChild(st); return st; });
+    requestAnimationFrame(() => stamps.forEach((st, i) => { st.style.left = segs[i + 1].offsetLeft - 2 + "px"; if (i < passed) st.classList.add("on"); }));
+  }
+
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) e.target.classList.add("seen"); }), { threshold: 0.28 });
+  cuts.forEach((c) => io.observe(c));
+
+  function frame() {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    const p = max > 0 ? scrollY / max : 0;
+    const w = strip.clientWidth;
+    bph.style.left = p * w + "px";
+    tc.textContent = TC.fmt(p * 58);
+    const mid = scrollY + innerHeight * 0.5;
+    let idx = 0; cuts.forEach((c, i) => { if (mid >= c.offsetTop) idx = i; });
+    segs.forEach((s, i) => s.classList.toggle("done", i < idx));
+    if (idx > passed) {
+      for (let i = passed; i < idx; i++) stamps[i] && stamps[i].classList.add("on");
+      passed = idx;
+      if (!TC.reduced) { document.body.classList.remove("jolt"); void document.body.offsetWidth; document.body.classList.add("jolt"); }
+    }
+  }
+
+  build(); frame();
+  addEventListener("scroll", () => requestAnimationFrame(frame), { passive: true });
+  addEventListener("resize", () => { build(); frame(); });
+  document.fonts && document.fonts.ready.then(() => { build(); frame(); });
+
+  // Oomph: the razor sweeps the frame and the name cuts in a letter per frame behind it
+  setTimeout(() => {
+    document.body.classList.remove("is-intro");
+    const letters = [...nameEl.querySelectorAll(".ch")];
+    if (TC.reduced) return;
+    letters.forEach((l) => (l.style.visibility = "hidden"));
+    document.getElementById("razor").classList.add("go");
+    letters.forEach((l, i) => setTimeout(() => (l.style.visibility = "visible"), 40 + i * 33));
+    setTimeout(() => { document.body.classList.add("jolt"); }, 40 + letters.length * 33);
+  }, 180);
+})();
+</script>
+</body>
+</html>

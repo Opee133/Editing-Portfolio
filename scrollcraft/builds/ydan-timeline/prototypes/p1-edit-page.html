@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ydan Ganosa · P1 Edit Page</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  .space { height: 820vh; position: relative; }
+  .editor {
+    position: sticky; top: 0; height: 100vh; height: 100svh; display: grid;
+    grid-template-rows: 48px 1fr minmax(200px, 36vh); background: var(--canvas);
+  }
+  /* top bar */
+  .bar { display: flex; align-items: center; gap: 24px; padding: 0 var(--gutter); border-bottom: 1px solid var(--line); background: var(--surface); }
+  .bar__name { font-weight: 700; letter-spacing: -.02em; }
+  .bar__proj { color: var(--ink-soft); font-size: 12px; }
+  .bar__tc { margin-left: auto; font-size: 15px; color: var(--accent); font-weight: 600; }
+
+  /* viewer */
+  .viewer { position: relative; overflow: hidden; display: grid; place-items: center; padding: 20px var(--gutter); }
+  .viewer::after { content: ""; position: absolute; inset: 0; background: var(--ink); opacity: 0; pointer-events: none; }
+  .viewer.flash::after { animation: flash .12s steps(1) 1; }
+  @keyframes flash { 0% { opacity: .9; } 50% { opacity: .15; } 100% { opacity: 0; } }
+  .scene { position: absolute; inset: 20px var(--gutter); display: none; align-items: center; gap: clamp(20px, 5vw, 72px); }
+  .scene.on { display: flex; }
+
+  .hero h1 { font-size: clamp(3.2rem, 10vw, 9.5rem); letter-spacing: -.055em; line-height: .88; }
+  .hero h1 span { display: block; }
+  .hero h1 .last { color: var(--accent); }
+  .hero p { font-size: clamp(1.05rem, 1.6vw, 1.35rem); max-width: 30ch; margin-top: 22px; }
+  .hero .frame916 { height: min(100%, 520px); aspect-ratio: 9/16; flex: none; border-radius: 6px; box-shadow: var(--e2); }
+  .is-intro .hero h1 span { transform: translateY(18%) scale(1.06); opacity: 0; }
+  .hero h1 span { transition: transform .5s var(--ease-out), opacity .08s linear; }
+  .hero h1 span:nth-child(2) { transition-delay: .06s; }
+
+  .craft { justify-content: space-between; }
+  .craft h2 { font-size: clamp(2.4rem, 5.5vw, 5.4rem); max-width: 9ch; }
+  .craft ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; min-width: min(46vw, 520px); }
+  .craft li { display: grid; grid-template-columns: 110px 1fr; align-items: baseline; gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); opacity: .22; transform: translateX(16px); transition: opacity .2s var(--ease-out), transform .3s var(--ease-out); }
+  .craft li.lit { opacity: 1; transform: none; }
+  .craft li b { font-size: clamp(1.3rem, 2.2vw, 1.9rem); letter-spacing: -.02em; }
+  .craft li .mono { font-size: 12px; color: var(--accent); }
+
+  .work { justify-content: center; }
+  .work .reel { height: min(100%, 500px); aspect-ratio: 9/16; border-radius: 6px; box-shadow: var(--e2); transform: translateY(var(--y, 0)); }
+  .work .reel:nth-child(2) { --y: -18px; }
+  .work-copy { align-self: flex-end; max-width: 26ch; }
+  .work-copy h2 { font-size: clamp(2rem, 4vw, 3.6rem); }
+  .work-copy p { margin-top: 12px; }
+
+  .about { justify-content: flex-start; }
+  .about p { font-size: clamp(1.3rem, 2.4vw, 2.1rem); line-height: 1.3; max-width: 30ch; letter-spacing: -.015em; }
+  .about p + p { margin-top: 18px; font-size: 1rem; line-height: 1.6; color: var(--ink-soft); max-width: 52ch; letter-spacing: 0; }
+
+  .contact-scene { flex-direction: column; align-items: flex-start; justify-content: center; gap: 22px; }
+  .contact-scene h2 { font-size: clamp(2.6rem, 7vw, 6.4rem); }
+  .contact-scene .row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+
+  /* timeline */
+  .tl { display: grid; grid-template-columns: 64px 1fr; grid-template-rows: 26px repeat(4, 1fr); border-top: 1px solid var(--line); background: var(--surface); position: relative; user-select: none; }
+  .tl__head { grid-column: 1; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); font: 500 11px/1 var(--font-mono); color: var(--ink-soft); display: flex; align-items: center; padding-left: 12px; background: var(--surface-2); }
+  .tl__head:first-child { background: var(--surface); }
+  .tl__lanes { grid-column: 2; grid-row: 1 / -1; position: relative; overflow: hidden; }
+  .tl__strip { position: absolute; inset: 0 auto 0 0; display: grid; grid-template-rows: 26px repeat(4, 1fr); will-change: transform; }
+  .ruler { position: relative; border-bottom: 1px solid var(--line); }
+  .ruler span { position: absolute; top: 0; height: 100%; border-left: 1px solid var(--line); font: 400 10px/26px var(--font-mono); color: var(--ink-soft); padding-left: 4px; white-space: nowrap; }
+  .lane { position: relative; border-bottom: 1px solid var(--line); }
+  .clip {
+    position: absolute; top: 3px; bottom: 3px; border-radius: 3px; overflow: hidden; border: 0; padding: 0 8px; text-align: left;
+    font: 500 11px/1 var(--font-mono); color: #EAF0F8; cursor: pointer; box-shadow: var(--edge);
+    transition: transform .45s var(--ease-out), opacity .2s linear, filter .15s;
+  }
+  .clip:hover { filter: brightness(1.15); }
+  .clip--v1 { background: var(--v1); background-image: repeating-linear-gradient(90deg, rgb(0 0 0 / .22) 0 1px, transparent 1px 54px), linear-gradient(180deg, rgb(255 255 255 / .1), transparent 40%); padding-top: 6px; align-items: flex-start; display: flex; }
+  .clip--v2 { background: #6A4F93; display: flex; align-items: center; }
+  .clip--a { background: #1F4D38; color: #BDE6CF; }
+  .clip--a svg { position: absolute; inset: 14px 0 2px; width: 100%; height: calc(100% - 16px); color: #57C08D; }
+  .clip--a .lbl { position: relative; top: 4px; }
+  .clip.live { outline: 1px solid var(--ink); outline-offset: -1px; }
+  .is-intro .clip { transform: translateY(120%); opacity: 0; }
+  .playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); z-index: 4; pointer-events: none; transition: transform .55s var(--ease-out); }
+  .playhead::before { content: ""; position: absolute; top: 0; left: -6px; border: 6px solid transparent; border-top: 9px solid var(--accent); }
+  .is-intro .playhead { transform: translateY(-110%); }
+  .proto-meta { padding: 0; }
+
+  @media (max-width: 760px) {
+    .editor { grid-template-rows: 44px 1fr 30vh; }
+    .bar__proj { display: none; }
+    .scene { flex-direction: column; align-items: flex-start; justify-content: center; gap: 16px; }
+    .hero .frame916 { display: none; }
+    .hero h1 { font-size: clamp(3rem, 17vw, 5rem); }
+    .craft ol { min-width: 0; width: 100%; }
+    .craft li { grid-template-columns: 80px 1fr; padding: 9px 0; }
+    .work { flex-direction: row; align-items: center; }
+    .work .reel { height: 38vh; }
+    .work .reel:nth-child(3), .work-copy p { display: none; }
+    .work-copy { display: none; }
+    .tl { grid-template-columns: 40px 1fr; }
+    .tl__head { padding-left: 8px; }
+  }
+</style>
+</head>
+<body class="grain is-intro">
+<a class="sr-only" href="#contact">Skip to contact</a>
+<div class="space" id="space">
+  <div class="editor">
+    <header class="bar">
+      <span class="bar__name">Ydan Ganosa</span>
+      <span class="bar__proj mono">Intro_Edit · 1080×1920 · 30 fps</span>
+      <span class="bar__tc mono" id="tc" aria-hidden="true">00:00:00:00</span>
+    </header>
+
+    <main class="viewer" id="viewer">
+      <section class="scene hero on" data-scene="hook" aria-label="Intro">
+        <div>
+          <h1><span>Ydan</span><span class="last">Ganosa.</span></h1>
+          <p>Short-form editor. I cut reels that stop the thumb and hold it to the last frame.</p>
+        </div>
+        <div class="frame916 ph"><span class="ph__tag">Showreel · placeholder</span></div>
+      </section>
+
+      <section class="scene craft" data-scene="craft" aria-label="Craft">
+        <h2>What happens on my timeline.</h2>
+        <ol id="craft">
+          <li><span class="mono">0.0 to 1.5s</span><b>The hook lands before the swipe.</b></li>
+          <li><span class="mono">Pacing</span><b>No dead frames. Every cut earns the next.</b></li>
+          <li><span class="mono">Captions</span><b>Words timed to the beat, readable muted.</b></li>
+          <li><span class="mono">Sound</span><b>Hits, risers and silence placed on purpose.</b></li>
+          <li><span class="mono">The loop</span><b>The last frame hands back to the first.</b></li>
+        </ol>
+      </section>
+
+      <section class="scene work" data-scene="work" aria-label="Work">
+        <div class="reel ph"><span class="ph__tag">Reel 01 · your Short here</span></div>
+        <div class="reel ph"><span class="ph__tag">Reel 02 · your Short here</span></div>
+        <div class="reel ph"><span class="ph__tag">Reel 03 · your Short here</span></div>
+        <div class="work-copy"><h2>Selected reels.</h2><p class="soft">Your YouTube Shorts drop in here once they are uploaded.</p></div>
+      </section>
+
+      <section class="scene about" data-scene="about" aria-label="About">
+        <div>
+          <p>I'm Ydan. I spend my days inside a timeline, frame by frame, so your audience never has a reason to leave.</p>
+          <p>Placeholder bio. Swap in a few honest lines about where you edit from, who you edit for, and what you love cutting.</p>
+        </div>
+      </section>
+
+      <section class="scene contact-scene" data-scene="contact" id="contact" aria-label="Contact">
+        <h2>Let's cut yours.</h2>
+        <div class="row" data-cta data-active="email">
+          <div data-variant="email"><a class="btn" href="mailto:hello@ydanganosa.com">Email me</a></div>
+          <span data-variant="email" class="mono soft">hello@ydanganosa.com</span>
+          <div data-variant="call"><a class="btn" href="#">Book a call</a></div>
+          <span data-variant="call" class="mono soft">15 min video call</span>
+          <ul class="socials" data-variant="socials">
+            <li><a href="#">Instagram <span class="mono">@ydan.edits</span></a></li>
+            <li><a href="#">TikTok <span class="mono">@ydan.edits</span></a></li>
+            <li><a href="#">YouTube <span class="mono">@ydanganosa</span></a></li>
+          </ul>
+        </div>
+        <div class="proto-meta">
+          <div class="cta-switch" role="group" aria-label="Prototype: compare end actions">
+            <button data-pick="email">Email</button><button data-pick="call">Book a call</button><button data-pick="socials">Socials</button>
+          </div>
+          <span>Prototype control · contacts are placeholders · <a href="index.html">all prototypes</a></span>
+        </div>
+      </section>
+    </main>
+
+    <div class="tl" id="tl">
+      <div class="tl__head"></div>
+      <div class="tl__head">V2</div><div class="tl__head">V1</div><div class="tl__head">A1</div><div class="tl__head">A2</div>
+      <div class="tl__lanes" id="lanes">
+        <div class="tl__strip" id="strip">
+          <div class="ruler" id="ruler"></div>
+          <div class="lane" id="v2"></div>
+          <div class="lane" id="v1"></div>
+          <div class="lane" id="a1"></div>
+          <div class="lane" id="a2"></div>
+        </div>
+        <div class="playhead" id="ph"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="shared/cta.js"></script>
+<script>
+(() => {
+  // Sequence: seconds per clip. Scroll maps to 0..TOTAL.
+  const CLIPS = [
+    { id: "hook", label: "Ydan_Intro.mov", dur: 8, titles: [["Ydan Ganosa", 0, 8]] },
+    { id: "craft", label: "Craft_Breakdown.mov", dur: 15, titles: [["Hook", 0, 3], ["Pace", 3, 3], ["Captions", 6, 3], ["Sound", 9, 3], ["Loop", 12, 3]] },
+    { id: "work", label: "Reels_Select.mov", dur: 16, titles: [["Selected reels", 0, 16]] },
+    { id: "about", label: "About.mov", dur: 9, titles: [] },
+    { id: "contact", label: "Contact.mov", dur: 12, titles: [["Let's cut yours", 0, 12]] },
+  ];
+  const TOTAL = CLIPS.reduce((a, c) => a + c.dur, 0);
+  let t0 = 0; CLIPS.forEach((c) => { c.start = t0; t0 += c.dur; });
+
+  const $ = (id) => document.getElementById(id);
+  const strip = $("strip"), lanes = $("lanes"), ph = $("ph"), tc = $("tc"), viewer = $("viewer");
+  let PX = 0; // px per second
+
+  function build() {
+    const w = lanes.clientWidth;
+    PX = Math.max(42, (w * 2.6) / TOTAL);
+    strip.style.width = TOTAL * PX + "px";
+    ["ruler", "v1", "v2", "a1", "a2"].forEach((k) => ($(k).innerHTML = ""));
+    for (let s = 0; s <= TOTAL; s += 5) {
+      const m = document.createElement("span");
+      m.style.left = s * PX + "px"; m.textContent = TC.fmt(s).slice(3);
+      $("ruler").appendChild(m);
+    }
+    CLIPS.forEach((c, i) => {
+      const b = document.createElement("button");
+      b.className = "clip clip--v1"; b.style.left = c.start * PX + 1 + "px"; b.style.width = c.dur * PX - 2 + "px";
+      b.style.transitionDelay = i * 45 + "ms"; b.textContent = c.label; b.dataset.id = c.id;
+      b.setAttribute("aria-label", `Jump to ${c.id}`);
+      b.addEventListener("click", () => seek(c.start + 0.01));
+      $("v1").appendChild(b);
+      c.titles.forEach(([txt, off, d], j) => {
+        const tb = document.createElement("div");
+        tb.className = "clip clip--v2"; tb.style.left = (c.start + off) * PX + 1 + "px"; tb.style.width = d * PX - 2 + "px";
+        tb.style.transitionDelay = i * 45 + j * 20 + 80 + "ms"; tb.textContent = txt; $("v2").appendChild(tb);
+      });
+    });
+    [["a1", "Ydan_VO.wav", 3, 0, TOTAL - 12], ["a2", "Music_Bed.wav", 9, 0, TOTAL]].forEach(([lane, lbl, seed, s, d]) => {
+      const a = document.createElement("div");
+      a.className = "clip clip--a"; a.style.left = s * PX + 1 + "px"; a.style.width = d * PX - 2 + "px"; a.style.transitionDelay = "160ms";
+      a.innerHTML = `<span class="lbl">${lbl}</span><svg aria-hidden="true"></svg>`;
+      $(lane).appendChild(a);
+      TC.wave(a.querySelector("svg"), { seed, bars: Math.round(d * 4) });
+    });
+  }
+
+  function seek(sec) {
+    const space = $("space");
+    const max = space.offsetHeight - innerHeight;
+    scrollTo({ top: space.offsetTop + (sec / TOTAL) * max, behavior: TC.reduced ? "auto" : "smooth" });
+  }
+
+  let cur = "";
+  function frame() {
+    const space = $("space");
+    const max = space.offsetHeight - innerHeight;
+    const p = Math.min(1, Math.max(0, (scrollY - space.offsetTop) / max));
+    const t = p * TOTAL;
+    tc.textContent = TC.fmt(t);
+
+    // Playhead travels, then the strip scrolls under it (keeps it at 32% of the lane)
+    const w = lanes.clientWidth, x = t * PX, anchor = w * 0.32;
+    const shift = Math.min(Math.max(0, x - anchor), Math.max(0, TOTAL * PX - w));
+    strip.style.transform = `translateX(${-shift}px)`;
+    ph.style.left = x - shift + "px";
+
+    const c = CLIPS.find((c) => t < c.start + c.dur) || CLIPS[CLIPS.length - 1];
+    if (c.id !== cur) {
+      document.querySelectorAll(".scene").forEach((s) => s.classList.toggle("on", s.dataset.scene === c.id));
+      document.querySelectorAll(".clip--v1").forEach((b) => b.classList.toggle("live", b.dataset.id === c.id));
+      if (cur && !TC.reduced) { viewer.classList.remove("flash"); void viewer.offsetWidth; viewer.classList.add("flash"); }
+      cur = c.id;
+    }
+    // Scene-local progress
+    const local = (t - c.start) / c.dur;
+    if (c.id === "craft") document.querySelectorAll("#craft li").forEach((li, i) => li.classList.toggle("lit", local * 5.4 > i));
+  }
+
+  build(); frame();
+  addEventListener("scroll", () => requestAnimationFrame(frame), { passive: true });
+  addEventListener("resize", () => { build(); frame(); });
+
+  // The oomph: one white frame, then the name and the timeline slam in.
+  requestAnimationFrame(() => setTimeout(() => {
+    if (!TC.reduced) viewer.classList.add("flash");
+    document.body.classList.remove("is-intro");
+  }, 220));
+})();
+</script>
+</body>
+</html>

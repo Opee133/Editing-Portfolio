@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ydan Ganosa · Prototypes</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  main { max-width: 1100px; margin: 0 auto; padding: 10vh var(--gutter) 12vh; }
+  h1 { font-size: clamp(2.6rem, 6vw, 5rem); letter-spacing: -.05em; }
+  .intro { color: var(--ink-soft); max-width: 60ch; margin: 18px 0 8vh; }
+  ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--line); }
+  li a { display: grid; grid-template-columns: 56px 1.1fr 1.6fr; gap: 24px; padding: 28px 0; border-bottom: 1px solid var(--line); text-decoration: none; transition: background-color .15s var(--ease-out); }
+  li a:hover { background: var(--surface); }
+  li a:active { transform: translateY(1px); }
+  .n { font: 600 13px/1.6 var(--font-mono); color: var(--accent); }
+  .t b { display: block; font-size: 1.5rem; letter-spacing: -.03em; line-height: 1.1; }
+  .t span { font: 400 12px/1.6 var(--font-mono); color: var(--ink-soft); }
+  .d { color: var(--ink-soft); }
+  .d em { font-style: normal; color: var(--ink); }
+  @media (max-width: 760px) { li a { grid-template-columns: 36px 1fr; } .d { grid-column: 2; } }
+</style>
+</head>
+<body class="grain">
+<main>
+  <h1>Round 2: Zoom, with a button.</h1>
+  <p class="intro">Zoom from round 1, with Razor's alternating sides, hard-cut colours and staggered reels, plus all four Workflow interactions (grade wheel, audio meters, clip assembly, render ending). Each one has a different button driving the zoom. Ending: email and socials.</p>
+  <ol>
+    <li><a href="z1-play.html"><span class="n">Z1</span><span class="t"><b>Play</b><span>Cobalt · Space to play</span></span><span class="d">One <em>Play button plays the whole page like a reel</em>: the zoom runs, holds on each beat, cuts through every section and finishes the render. Pause anytime, or just scroll.</span></a></li>
+    <li><a href="z2-next-cut.html"><span class="n">Z2</span><span class="t"><b>Next Cut v2 · picked</b><span>Red · → to cut · M for sound</span></span><span class="d">A <em>Next cut button that names where it goes</em>. Every move is a whip scroll with <em>motion blur</em>, sideways while zooming and vertical between sections, plus <em>sound effects and background music</em> behind a Sound toggle.</span></a></li>
+    <li><a href="z2-next-cut-v1.html"><span class="n">Z2 v1</span><span class="t"><b>Next Cut v1</b><span>Previous version</span></span><span class="d">The earlier Z2 that hard-cut between sections with a flash frame. Kept for comparison.</span></a></li>
+    <li><a href="z3-autoplay.html"><span class="n">Z3</span><span class="t"><b>Autoplay</b><span>Amber · plays on load</span></span><span class="d">The <em>zoom plays itself the moment the page opens</em> and slams your name onto frame one. Then it hands over: scrub it by hand, replay it, or scroll on.</span></a></li>
+  </ol>
+  <h1 style="margin-top:14vh">Round 1: six ways through the timeline.</h1>
+  <p class="intro">Prototypes for Ydan Ganosa's portfolio. Each one is a different structure, not just a different colour. Every footer has a switch to compare the three end actions: Email, Book a call, Socials. Reels and contacts are placeholders until the real ones arrive.</p>
+  <ol>
+    <li><a href="p1-edit-page.html"><span class="n">P1</span><span class="t"><b>Edit Page</b><span>Live surface · red playhead</span></span><span class="d">The whole site is an editor: viewer on top, tracks below. <em>Scroll moves the playhead</em>, the viewer cuts to whatever clip is under it, and clicking a clip jumps there.</span></a></li>
+    <li><a href="p2-vertical-playhead.html"><span class="n">P2</span><span class="t"><b>Vertical Playhead</b><span>Split stage · amber playhead</span></span><span class="d">The timeline turned on its side. Tracks run down the left, a <em>fixed playhead line crosses the screen</em> and slices your name in two on load. Sections go live as they cross it.</span></a></li>
+    <li><a href="p3-razor.html"><span class="n">P3</span><span class="t"><b>Razor</b><span>Rhythmic cutlist · loudest</span></span><span class="d">Short, hard-cut sections at reel speed. A loud timeline bar at the bottom <em>stamps a razor cut</em> every time you pass a section. Most intense of the six.</span></a></li>
+    <li><a href="p4-zoom.html"><span class="n">P4</span><span class="t"><b>Zoom</b><span>Typographic poster · cobalt</span></span><span class="d">Starts on the whole project and <em>zooms into a single frame</em> as you scroll: 900 frames in a 30 second reel, and frame one decides. The zoom slider is draggable.</span></a></li>
+    <li><a href="p5-media-pool.html"><span class="n">P5</span><span class="t"><b>Media Pool</b><span>Gallery · warm tan</span></span><span class="d">Your reels as clips on one track with a bin index on the side. Vertical scroll pans the track, and <em>hovering a clip skims its frames</em>, like an editor's skimmer.</span></a></li>
+    <li><a href="p6-workflow.html"><span class="n">P6</span><span class="t"><b>Workflow</b><span>Chaptered · regradable</span></span><span class="d">Ingest, Cut, Grade, Mix, Deliver as chapters. <em>Drag the grade wheel and the whole page regrades.</em> The site ends on a render that completes into your contacts.</span></a></li>
+  </ol>
+</main>
+</body>
+</html>

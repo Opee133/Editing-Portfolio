@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ydan Ganosa · Z3 Autoplay</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/zoomkit.css">
+<style>
+  :root { --h: 38; --l: 56%; }
+  .zstage { height: 100vh; height: 100svh; }
+  /* The name arrives last, on frame one */
+  .zname { opacity: 0; }
+  .zname.slam { animation: slam .5s var(--ease-out) forwards; }
+  @keyframes slam { 0% { opacity: 0; transform: scale(1.14); letter-spacing: .02em; } 12% { opacity: 1; } 100% { opacity: 1; transform: none; letter-spacing: -.07em; } }
+  .zfoot { opacity: 0; transition: opacity .3s var(--ease-out) .25s; }
+  .zfoot.on { opacity: 1; }
+  .zname, .zfoot p { text-shadow: 0 2px 30px rgb(5 8 18 / .45); }
+  .deliver { padding-bottom: 16vh; }
+  .transport input[type=range] { width: 150px; accent-color: var(--accent); cursor: pointer; }
+  .transport .scrub { display: none; align-items: center; gap: 10px; padding: 0 8px; font: 500 11px/1 var(--font-mono); color: var(--ink-soft); }
+  .transport.handed .scrub { display: flex; }
+  .transport.handed #skip { display: none; }
+  .transport:not(.handed) #replay { display: none; }
+</style>
+</head>
+<body class="grain">
+<div class="flashframe" aria-hidden="true"></div>
+
+<section class="zstage" id="stage" aria-label="Intro">
+  <div class="zpin">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="zlayer">
+      <h1 class="zname" id="name"><span>Ydan</span><span>Ganosa</span></h1>
+      <div class="zfoot" id="foot"><p>Short-form editor. Reels, TikToks and Shorts cut one frame at a time.</p></div>
+    </div>
+    <div class="zlayer">
+      <div class="zcap zcap--a" id="capA"><h2>This is a reel.</h2><p>Thirty seconds on the timeline. At 30 frames a second, that is 900 frames.</p></div>
+      <div class="zcap zcap--b" id="capB"><h2>I edit every one.</h2><p>Zoomed in until a single frame fills the screen. That is where a cut becomes a decision.</p></div>
+      <div class="zcap zcap--c" id="capC"><h2>Frame one decides<br>if they stay.</h2></div>
+    </div>
+  </div>
+</section>
+
+<main>
+  <section data-stop="One second" class="cut stat" data-g="bone">
+    <h2 class="in">You get about one second.</h2>
+    <p class="in">Before the thumb moves on. I build every edit around that second.</p>
+  </section>
+
+  <section data-stop="Reels" class="cut reels" data-g="dark" aria-label="Selected reels">
+    <div class="in ph"><span class="ph__tag">Reel 01 · placeholder</span></div>
+    <div class="in ph"><span class="ph__tag">Reel 02 · placeholder</span></div>
+    <div class="in ph"><span class="ph__tag">Reel 03 · placeholder</span></div>
+  </section>
+
+  <section data-stop="Hook" class="cut word" data-g="accent">
+    <h2 class="in">Hook.</h2>
+    <p class="in">The strongest frame goes first. No warm-up, no logo sting.</p>
+  </section>
+
+  <section data-stop="Pace" class="cut word trail" data-g="bone" id="pace">
+    <h2 class="in">Pace.</h2>
+    <p class="in">Every pause that doesn't earn its place comes out. Watch the timeline close up.</p>
+    <div class="asm" id="asm" aria-hidden="true"></div>
+  </section>
+
+  <section data-stop="Captions" class="cut word" data-g="dark">
+    <h2 class="in">Captions.</h2>
+    <p class="in">Timed to the word and the beat. Readable with the sound off.</p>
+  </section>
+
+  <section data-stop="Sound" class="cut word trail" data-g="accent">
+    <h2 class="in">Sound.</h2>
+    <div class="mixrow">
+      <div><svg class="wave" id="wave" aria-hidden="true"></svg><p class="mixnote">Hits, risers and silence placed like cuts. Scroll faster and the meters climb.</p></div>
+      <div class="meters" aria-hidden="true"><div class="meter"><i id="mL"></i></div><div class="meter"><i id="mR"></i></div></div>
+    </div>
+  </section>
+
+  <section data-stop="Grade" class="cut word" data-g="dark">
+    <h2 class="in">Grade.</h2>
+    <div class="gradegrid">
+      <div>
+        <div class="wheel" id="wheel" role="slider" tabindex="0" aria-label="Grade wheel: shifts the colour of the whole page" aria-valuemin="0" aria-valuemax="360"><div class="wheel__dot" id="dot"></div></div>
+        <p class="wheelhint">Drag the wheel. The whole page regrades.</p>
+      </div>
+      <div class="graded">
+        <div class="ph"><span class="ph__tag">Reel 04 · placeholder</span></div>
+        <div class="ph"><span class="ph__tag">Reel 05 · placeholder</span></div>
+        <div class="ph"><span class="ph__tag">Reel 06 · placeholder</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-stop="Loop" class="cut word trail" data-g="bone">
+    <h2 class="in">Loop.</h2>
+    <p class="in">The last frame hands back to the first, so they watch it twice.</p>
+  </section>
+
+  <section data-stop="About" class="cut about" data-g="dark">
+    <p class="in">I'm Ydan. Fast on the timeline, slow on the details.</p>
+    <p class="in">Placeholder bio. A few honest lines about where you edit from and who you edit for.</p>
+  </section>
+
+  <section data-stop="Contact" class="cut deliver" data-g="accent" id="contact">
+    <h2 class="in">Send me<br>the footage.</h2>
+    <div class="in job" aria-live="polite">
+      <div class="job__top"><span>Your_Next_Reel.mp4</span><span id="rpct">0%</span></div>
+      <div class="job__bar"><i id="rbar"></i></div>
+      <div class="job__meta" id="rmeta">1080×1920 · 30 fps · H.264 · rendering</div>
+    </div>
+    <div class="done" id="done">
+      <div class="contact-row"><a class="btn" href="mailto:hello@ydanganosa.com">Email me</a><span class="email">hello@ydanganosa.com</span></div>
+      <ul class="socials">
+        <li><a href="#">Instagram <span class="mono">@ydan.edits</span></a></li>
+        <li><a href="#">TikTok <span class="mono">@ydan.edits</span></a></li>
+        <li><a href="#">YouTube <span class="mono">@ydanganosa</span></a></li>
+      </ul>
+      <div class="sign"><span>Ydan Ganosa · Short-form video editor</span><span>Contacts are placeholders · <a href="index.html">all prototypes</a></span></div>
+    </div>
+  </section>
+</main>
+
+<div class="transport" id="transport" role="group" aria-label="Intro playback">
+  <button class="primary" id="skip"><svg viewBox="0 0 16 16"><path d="M2 2l8 6-8 6zM11 2h2v12h-2z"/></svg><span>Skip intro</span></button>
+  <button class="primary" id="replay"><svg viewBox="0 0 16 16"><path d="M8 2a6 6 0 1 1-6 6h2a4 4 0 1 0 4-4v3L3.5 3.5 8 0z"/></svg><span>Replay intro</span></button>
+  <label class="scrub" for="zr">Scrub<input type="range" id="zr" min="0" max="1000" value="1000"></label>
+  <span class="tc" id="tc" aria-hidden="true">00:00:00:00</span>
+  <span class="zl" id="zl" aria-hidden="true">1.0×</span>
+</div>
+
+<script src="shared/cta.js"></script>
+<script src="shared/zoomkit.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const Z = Kit.zoom($("cv"));
+  const name = $("name"), foot = $("foot"), tr = $("transport"), zr = $("zr");
+
+  Kit.cuts();
+  Kit.grade($("wheel"), $("dot"), 38, 0.9);
+  Kit.meters($("mL"), $("mR"));
+  TC.wave($("wave"), { seed: 11, bars: 140 });
+  const asm = Kit.assembly($("asm"), $("pace"));
+  const rnd = Kit.render($("contact"), $("rbar"), $("rpct"), $("rmeta"), $("done"));
+  $("capC").remove(); // the name takes that beat
+
+  let q = 0, slammed = false;
+  function drawZoom() {
+    const r = Z.draw(q);
+    $("capA").style.opacity = Kit.win(q, 0.2, 0.25, 0.38, 0.44);
+    $("capB").style.opacity = Kit.win(q, 0.48, 0.53, 0.66, 0.72);
+    $("zl").textContent = r.z;
+    if (scrollY < innerHeight * 0.5) $("tc").textContent = r.tc;
+    // Name lands on frame one, and leaves if you scrub back
+    if (q >= 0.97 && !slammed) { slammed = true; name.classList.remove("slam"); void name.offsetWidth; name.classList.add("slam"); foot.classList.add("on"); Kit.flash(); Kit.jolt(); }
+    if (q < 0.9 && slammed) { slammed = false; name.classList.remove("slam"); foot.classList.remove("on"); }
+  }
+
+  /* ---------- Autoplay: the zoom runs on its own, then hands over ---------- */
+  // [time ms, q]: push in, hold on each caption, land on frame one.
+  const KEYS = [[0, 0], [500, 0.06], [1300, 0.31], [2000, 0.33], [2800, 0.6], [3400, 0.62], [4300, 1]];
+  const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const qAt = (t) => { for (let i = 1; i < KEYS.length; i++) { const [t1, q1] = KEYS[i], [t0, q0] = KEYS[i - 1]; if (t <= t1) return q0 + (q1 - q0) * ease((t - t0) / (t1 - t0)); } return 1; };
+  let raf = 0, start = 0, auto = false;
+  function tick(now) {
+    if (!auto) return;
+    q = qAt(now - start); drawZoom(); zr.value = Math.round(q * 1000);
+    if (now - start < KEYS[KEYS.length - 1][0]) raf = requestAnimationFrame(tick); else handOver();
+  }
+  function runIntro() {
+    scrollTo(0, 0);
+    auto = true; tr.classList.remove("handed"); slammed = false; name.classList.remove("slam"); foot.classList.remove("on");
+    start = performance.now(); cancelAnimationFrame(raf);
+    if (TC.reduced) { q = 1; drawZoom(); handOver(); return; }
+    raf = requestAnimationFrame(tick);
+  }
+  function handOver() { auto = false; cancelAnimationFrame(raf); q = 1; drawZoom(); zr.value = 1000; tr.classList.add("handed"); }
+
+  $("skip").addEventListener("click", handOver);
+  $("replay").addEventListener("click", runIntro);
+  zr.addEventListener("input", () => { q = zr.value / 1000; drawZoom(); });
+  // Any attempt to move on skips the rest of the intro
+  ["wheel", "touchstart"].forEach((t) => addEventListener(t, () => auto && handOver(), { passive: true }));
+  addEventListener("keydown", (e) => { if (auto && ["ArrowDown", "PageDown", "Space", "End"].includes(e.code === "Space" ? "Space" : e.key)) handOver(); });
+
+  function frame() {
+    asm(); rnd();
+    if (scrollY >= innerHeight * 0.5) { const max = document.documentElement.scrollHeight - innerHeight; $("tc").textContent = TC.fmt((scrollY / max) * 60); }
+  }
+  addEventListener("scroll", () => requestAnimationFrame(frame), { passive: true });
+  addEventListener("resize", () => { Z.size(); drawZoom(); frame(); });
+  addEventListener("gradechange", () => requestAnimationFrame(drawZoom));
+  document.fonts && document.fonts.ready.then(drawZoom);
+  drawZoom(); frame();
+  setTimeout(runIntro, 250);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ydan Ganosa · Z2 Next Cut</title>
+<link rel="stylesheet" href="shared/base.css">
+<link rel="stylesheet" href="shared/zoomkit.css">
+<style>
+  :root { --h: 6; --l: 58%; }
+  .zstage { height: 440vh; }
+  .is-intro .zname { transform: scale(1.12); opacity: 0; letter-spacing: .02em; }
+  .zname { transition: transform .55s var(--ease-out), opacity .1s linear, letter-spacing .55s var(--ease-out); }
+  .deliver { padding-bottom: 16vh; }
+  .transport .primary { min-width: 220px; justify-content: space-between; }
+  .transport .primary .nx { display: grid; text-align: left; gap: 3px; }
+  .transport .primary .nx small { font: 500 10px/1 var(--font-mono); opacity: .75; }
+  .transport .primary.pulse { animation: pulse 1.6s var(--ease-out) 2; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--accent) 70%, transparent); transform: translateY(-1px); } }
+  /* Sound toggle */
+  .snd svg { width: 16px; height: 16px; }
+  .snd[aria-pressed="true"] { color: var(--accent); }
+  .snd .bars { display: inline-flex; gap: 2px; align-items: end; height: 12px; }
+  .snd .bars i { width: 2px; background: currentColor; height: 3px; border-radius: 1px; }
+  .snd[aria-pressed="true"] .bars i { animation: eq .5s ease-in-out infinite alternate; }
+  .snd .bars i:nth-child(2) { animation-delay: -.2s; } .snd .bars i:nth-child(3) { animation-delay: -.35s; }
+  @keyframes eq { from { height: 3px; } to { height: 12px; } }
+  @media (max-width: 760px) { .snd .lbl { display: none; } }
+</style>
+</head>
+<body class="grain is-intro">
+<div class="flashframe" aria-hidden="true"></div>
+<!-- Directional motion blur, driven per frame during transitions -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="mbv" x="0" y="-5%" width="100%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur id="mbvN" stdDeviation="0 0"/></filter>
+  <filter id="mbc" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur id="mbcN" stdDeviation="0 0"/></filter>
+</svg>
+
+<section class="zstage" id="stage" aria-label="Intro">
+  <div class="zpin">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="zlayer">
+      <h1 class="zname" id="name"><span>Ydan</span><span>Ganosa</span></h1>
+      <div class="zfoot" id="foot"><p>Short-form editor. Reels, TikToks and Shorts cut one frame at a time.</p></div>
+    </div>
+    <div class="zlayer">
+      <div class="zcap zcap--a" id="capA"><h2>This is a reel.</h2><p>Thirty seconds on the timeline. At 30 frames a second, that is 900 frames.</p></div>
+      <div class="zcap zcap--b" id="capB"><h2>I edit every one.</h2><p>Zoomed in until a single frame fills the screen. That is where a cut becomes a decision.</p></div>
+      <div class="zcap zcap--c" id="capC"><h2>Frame one decides<br>if they stay.</h2></div>
+    </div>
+  </div>
+</section>
+
+<main>
+  <section data-stop="One second" class="cut stat" data-g="bone">
+    <h2 class="in">You get about one second.</h2>
+    <p class="in">Before the thumb moves on. I build every edit around that second.</p>
+  </section>
+
+  <section data-stop="Reels" class="cut reels" data-g="dark" aria-label="Selected reels">
+    <div class="in ph"><span class="ph__tag">Reel 01 · placeholder</span></div>
+    <div class="in ph"><span class="ph__tag">Reel 02 · placeholder</span></div>
+    <div class="in ph"><span class="ph__tag">Reel 03 · placeholder</span></div>
+  </section>
+
+  <section data-stop="Hook" class="cut word" data-g="accent">
+    <h2 class="in">Hook.</h2>
+    <p class="in">The strongest frame goes first. No warm-up, no logo sting.</p>
+  </section>
+
+  <section data-stop="Pace" class="cut word trail" data-g="bone" id="pace">
+    <h2 class="in">Pace.</h2>
+    <p class="in">Every pause that doesn't earn its place comes out. Watch the timeline close up.</p>
+    <div class="asm" id="asm" aria-hidden="true"></div>
+  </section>
+
+  <section data-stop="Captions" class="cut word" data-g="dark">
+    <h2 class="in">Captions.</h2>
+    <p class="in">Timed to the word and the beat. Readable with the sound off.</p>
+  </section>
+
+  <section data-stop="Sound" class="cut word trail" data-g="accent">
+    <h2 class="in">Sound.</h2>
+    <div class="mixrow">
+      <div><svg class="wave" id="wave" aria-hidden="true"></svg><p class="mixnote">Hits, risers and silence placed like cuts. Scroll faster and the meters climb.</p></div>
+      <div class="meters" aria-hidden="true"><div class="meter"><i id="mL"></i></div><div class="meter"><i id="mR"></i></div></div>
+    </div>
+  </section>
+
+  <section data-stop="Grade" class="cut word" data-g="dark">
+    <h2 class="in">Grade.</h2>
+    <div class="gradegrid">
+      <div>
+        <div class="wheel" id="wheel" role="slider" tabindex="0" aria-label="Grade wheel: shifts the colour of the whole page" aria-valuemin="0" aria-valuemax="360"><div class="wheel__dot" id="dot"></div></div>
+        <p class="wheelhint">Drag the wheel. The whole page regrades.</p>
+      </div>
+      <div class="graded">
+        <div class="ph"><span class="ph__tag">Reel 04 · placeholder</span></div>
+        <div class="ph"><span class="ph__tag">Reel 05 · placeholder</span></div>
+        <div class="ph"><span class="ph__tag">Reel 06 · placeholder</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section data-stop="Loop" class="cut word trail" data-g="bone">
+    <h2 class="in">Loop.</h2>
+    <p class="in">The last frame hands back to the first, so they watch it twice.</p>
+  </section>
+
+  <section data-stop="About" class="cut about" data-g="dark">
+    <p class="in">I'm Ydan. Fast on the timeline, slow on the details.</p>
+    <p class="in">Placeholder bio. A few honest lines about where you edit from and who you edit for.</p>
+  </section>
+
+  <section data-stop="Contact" class="cut deliver" data-g="accent" id="contact">
+    <h2 class="in">Send me<br>the footage.</h2>
+    <div class="in job" aria-live="polite">
+      <div class="job__top"><span>Your_Next_Reel.mp4</span><span id="rpct">0%</span></div>
+      <div class="job__bar"><i id="rbar"></i></div>
+      <div class="job__meta" id="rmeta">1080×1920 · 30 fps · H.264 · rendering</div>
+    </div>
+    <div class="done" id="done">
+      <div class="contact-row"><a class="btn" href="mailto:hello@ydanganosa.com">Email me</a><span class="email">hello@ydanganosa.com</span></div>
+      <ul class="socials">
+        <li><a href="#">Instagram <span class="mono">@ydan.edits</span></a></li>
+        <li><a href="#">TikTok <span class="mono">@ydan.edits</span></a></li>
+        <li><a href="#">YouTube <span class="mono">@ydanganosa</span></a></li>
+      </ul>
+      <div class="sign"><span>Ydan Ganosa · Short-form video editor</span><span>Contacts are placeholders · <a href="index.html">all prototypes</a></span></div>
+    </div>
+  </section>
+</main>
+
+<div class="transport" id="transport" role="group" aria-label="Cut navigation">
+  <button id="prev" aria-label="Previous cut"><svg viewBox="0 0 16 16"><path d="M10 2L4 8l6 6z"/></svg><span class="kbd">←</span></button>
+  <button class="primary pulse" id="next"><span class="nx"><small id="nextKicker">Next cut</small><span id="nextLabel">This is a reel</span></span><span class="kbd">→</span><svg viewBox="0 0 16 16"><path d="M2 2l8 6-8 6zM11 2h2v12h-2z"/></svg></button>
+  <button class="snd" id="snd" aria-pressed="false" aria-label="Sound"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="lbl" id="sndLbl">Sound off</span></button>
+  <span class="tc" id="tc" aria-hidden="true">00:00:00:00</span>
+  <span class="zl" id="zl" aria-hidden="true">1.0×</span>
+</div>
+
+<script src="shared/cta.js"></script>
+<script src="shared/zoomkit.js"></script>
+<script src="shared/sound.js"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const stage = $("stage"), Z = Kit.zoom($("cv"));
+  const name = $("name"), foot = $("foot");
+  const stageMax = () => stage.offsetHeight - innerHeight;
+  const qNow = () => Kit.clamp((scrollY - stage.offsetTop) / stageMax());
+
+  Kit.cuts();
+  Kit.grade($("wheel"), $("dot"), 6, 0.9);
+  Kit.meters($("mL"), $("mR"), Sound.level); // real audio level when sound is on
+  TC.wave($("wave"), { seed: 11, bars: 140 });
+  const asm = Kit.assembly($("asm"), $("pace"));
+  const rnd = Kit.render($("contact"), $("rbar"), $("rpct"), $("rmeta"), $("done"));
+
+  function frame() {
+    const q = qNow(), r = Z.draw(q);
+    if (!document.body.classList.contains("is-intro")) {
+      const out = Kit.ss(0.02, 0.12, q);
+      name.style.transform = `scale(${1 + out * 1.6})`; name.style.opacity = 1 - out;
+      foot.style.opacity = 1 - Kit.ss(0, 0.07, q);
+    }
+    $("capA").style.opacity = Kit.win(q, 0.2, 0.25, 0.38, 0.44);
+    $("capB").style.opacity = Kit.win(q, 0.48, 0.53, 0.66, 0.72);
+    $("capC").style.opacity = Kit.ss(0.86, 0.92, q);
+    const max = document.documentElement.scrollHeight - innerHeight;
+    $("tc").textContent = q < 1 ? r.tc : TC.fmt((scrollY / max) * 60);
+    $("zl").textContent = r.z;
+    asm(); rnd(); label();
+  }
+
+  /* ---------- Next cut: every press lands on the next beat ---------- */
+  function stops() {
+    const s = [{ y: 0, label: "Start", zoom: true }];
+    [[0.31, "This is a reel"], [0.6, "Every frame"], [1, "Frame one"]].forEach(([q, l]) => s.push({ y: Math.round(stage.offsetTop + q * stageMax()), label: l, zoom: true }));
+    document.querySelectorAll("main .cut").forEach((c) => s.push({ y: c.offsetTop, label: c.dataset.stop }));
+    const max = document.documentElement.scrollHeight - innerHeight;
+    s[s.length - 1].y = max; // the last cut lands where the render completes
+    return s;
+  }
+  /* ---------- Motion blur ---------- */
+  // Vertical blur on whatever sections are on screen while the page moves,
+  // and blur on the zoom canvas: sideways while it zooms, vertical once it scrolls away.
+  const mbv = $("mbvN"), mbc = $("mbcN"), cv = $("cv"), zpin = document.querySelector(".zpin");
+  let blurred = [];
+  // vy: vertical blur for everything moving on screen; cx: sideways blur on the zoom canvas;
+  // unpinned: the zoom stage itself is scrolling, so its whole layer (canvas + captions) blurs vertically
+  function setBlur(vy, cx, unpinned) {
+    blurred.forEach((el) => (el.style.filter = ""));
+    blurred = [];
+    if (vy > 0.4) {
+      mbv.setAttribute("stdDeviation", `0 ${vy.toFixed(1)}`);
+      const moving = [...document.querySelectorAll("main .cut")];
+      if (unpinned) moving.push(zpin);
+      moving.forEach((c) => {
+        const r = c.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < innerHeight) { c.style.filter = "url(#mbv)"; blurred.push(c); }
+      });
+    }
+    if (cx > 0.4) {
+      mbc.setAttribute("stdDeviation", `${cx.toFixed(1)} 0`);
+      cv.style.filter = "url(#mbc)"; blurred.push(cv);
+    }
+  }
+
+  /* ---------- Transitions: a whip scroll with blur and sound ---------- */
+  // ease in-out: slow off the mark, fast through the middle (where the blur peaks), settles on the beat
+  const whipEase = (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2);
+  let cancel = null, target = null;
+  function whip(y, ms, onDone) {
+    const y0 = scrollY, t0 = performance.now(), stageEnd = stage.offsetTop + stageMax();
+    let live = true, lastY = y0, lastQ = qNow();
+    (function step(now) {
+      if (!live) return;
+      const k = Kit.clamp((now - t0) / ms);
+      scrollTo(0, y0 + (y - y0) * whipEase(k));
+      const dy = Math.abs(scrollY - lastY), q = qNow(), dq = Math.abs(q - lastQ);
+      lastY = scrollY; lastQ = q;
+      const pinned = scrollY < stageEnd;                       // canvas is fixed while the zoom is pinned
+      setBlur(Math.min(26, dy * 0.32), Math.min(34, dq * 900), !pinned);
+      if (k < 1) requestAnimationFrame(step);
+      else { live = false; target = null; setBlur(0, 0, false); onDone && onDone(); }
+    })(t0);
+    return () => { live = false; target = null; setBlur(0, 0, false); };
+  }
+
+  function go(stop) {
+    cancel && cancel();
+    $("next").classList.remove("pulse");
+    Sound.tick();
+    if (TC.reduced) { scrollTo(0, stop.y); return; }
+    const from = scrollY, dir = stop.y >= from ? 1 : -1, dist = Math.abs(stop.y - from);
+    const stageEnd = stage.offsetTop + stageMax();
+    const zoomMove = from <= stageEnd + 2 && stop.y <= stageEnd + 2;   // both ends inside the zoom
+    const ms = zoomMove ? 720 : Math.min(950, 460 + dist * 0.22);
+    target = stop.y;
+    zoomMove ? Sound.zoom(ms / 1000, dir) : Sound.whoosh(dir, ms / 1000);
+    cancel = whip(stop.y, ms, () => { if (!zoomMove) { Sound.hit(); Kit.jolt(); } });
+  }
+  // Pressing again mid-move queues from where it is heading, so fast taps advance
+  const here = () => (target !== null ? target : scrollY);
+  const next = () => { const s = stops().find((s) => s.y > here() + 4); s ? go(s) : go(stops()[0]); };
+  const prev = () => { const s = stops().filter((s) => s.y < here() - 4).pop(); s && go(s); };
+
+  /* ---------- Sound ---------- */
+  $("snd").addEventListener("click", () => Sound.toggle());
+  addEventListener("soundchange", (e) => {
+    $("snd").setAttribute("aria-pressed", String(e.detail));
+    $("sndLbl").textContent = e.detail ? "Sound on" : "Sound off";
+    if (e.detail) Sound.tick();
+  });
+  // Render complete chime
+  new MutationObserver(() => $("done").classList.contains("on") && Sound.chime()).observe($("done"), { attributes: true, attributeFilter: ["class"] });
+  function label() {
+    const s = stops().find((s) => s.y > scrollY + 4);
+    $("nextKicker").textContent = s ? "Next cut" : "From the top";
+    $("nextLabel").textContent = s ? s.label : "Back to start";
+  }
+  $("next").addEventListener("click", next);
+  $("prev").addEventListener("click", prev);
+  addEventListener("keydown", (e) => {
+    if (/INPUT|TEXTAREA/.test(e.target.tagName) || e.target.id === "wheel") return;
+    if (e.key === "m") { Sound.toggle(); return; }
+    if (e.key === "ArrowRight" || e.key === "n") { e.preventDefault(); next(); }
+    if (e.key === "ArrowLeft" || e.key === "p") { e.preventDefault(); prev(); }
+  });
+  ["wheel", "touchstart"].forEach((t) => addEventListener(t, () => cancel && cancel(), { passive: true }));
+
+  addEventListener("scroll", () => requestAnimationFrame(frame), { passive: true });
+  addEventListener("resize", () => { Z.size(); frame(); });
+  addEventListener("gradechange", () => requestAnimationFrame(frame));
+  document.fonts && document.fonts.ready.then(frame);
+  frame();
+
+  setTimeout(() => { document.body.classList.remove("is-intro"); Kit.flash(); setTimeout(() => (name.style.transition = "none"), 700); }, 160);
+})();
+</script>
+</body>
+</html>

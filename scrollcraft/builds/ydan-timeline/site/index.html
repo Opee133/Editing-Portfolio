@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ydan Ganosa · Video Editor</title>
+<meta name="description" content="Ydan Ganosa, video editor. Travel, sport and short-form edits, cut one frame at a time.">
+<meta property="og:title" content="Ydan Ganosa · Video Editor">
+<meta property="og:description" content="Travel, sport and short-form edits, cut one frame at a time.">
+<meta property="og:image" content="assets/XTnQznHOBnI.jpg">
+<meta name="theme-color" content="#070802">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='0' fill='%23070802'/%3E%3Crect x='15' y='5' width='2.5' height='22' fill='%23FFF4D8'/%3E%3Cpath d='M11 5h10.5l-5.25 5z' fill='%23FFF4D8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/base.css?v=202612050543">
+<link rel="stylesheet" href="css/zoomkit.css?v=202612050543">
+<style>
+  /* Locked accent: one orange for the whole site (playhead, buttons, accent grounds). Nothing changes it at runtime.
+     For the timeline-red option instead: --accent: #E8382B; --accent-ink: #1C0605; */
+  :root { --h: 22; --accent: #FFFFFF; --accent-ink: #000000; }
+  .zstage { height: 540vh; }
+  /* Smooth layer: Lenis base rules (not its iframe rule, which would block the YouTube players) */
+  html.lenis, html.lenis body { height: auto; }
+  .lenis.lenis-smooth { scroll-behavior: auto !important; }
+  .lenis.lenis-stopped { overflow: hidden; }
+
+  /* Hero name: two lines that rise out of masks. Height-capped so it stays clear of the timeline on wide, short screens. */
+  /* First screen: the name alone. Scrolling drifts it up, grows and fades it while the timeline rises in. */
+  .hero { position: relative; height: 100vh; height: 100svh; overflow: hidden; }
+  .hero__in { position: absolute; inset: 0; padding: clamp(20px, 5vh, 56px) var(--gutter); will-change: transform, opacity; transform-origin: 30% 40%; }
+  .zname { font-size: min(19vw, 38vh); }
+  @media (max-width: 760px) { .zname { font-size: 24vw; } }
+  .zpin canvas { transform-origin: 50% 62%; will-change: transform; }
+  .zname .ln { display: block; overflow: hidden; padding-bottom: .07em; margin-bottom: -.07em; }
+  .zname .ln > span { display: block; padding-left: 0; transform: translateY(0); transition: transform 1.15s cubic-bezier(.16, 1, .3, 1) calc(var(--i) * 90ms); }
+  .zname .ln:last-child { padding-left: .45em; }
+  .is-intro .zname .ln > span { transform: translateY(108%); }
+  .zfoot { transition: opacity .9s cubic-bezier(.16, 1, .3, 1) .35s, transform .9s cubic-bezier(.16, 1, .3, 1) .35s; }
+  .is-intro .zfoot { opacity: 0; transform: translateY(16px); }
+
+  /* Headings: line-by-line mask reveal. Copy: a soft rise. (Replaces the hard clip wipe.) */
+  h2.split .ln { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
+  h2.split .ln > span { display: block; transform: translateY(110%); transition: transform 1.05s cubic-bezier(.16, 1, .3, 1) calc(var(--i) * 85ms); }
+  .cut.seen h2.split .ln > span { transform: none; }
+  .cut .in { clip-path: none !important; transition: opacity .9s cubic-bezier(.16, 1, .3, 1) .18s, transform 1s cubic-bezier(.16, 1, .3, 1) .18s !important; }
+  .cut:not(.seen) .in { opacity: 0; transform: translateY(28px) !important; }
+  .cut.seen .in { opacity: 1; transform: none; }
+  .deliver { padding-bottom: 16vh; }
+  .transport .primary { min-width: 220px; justify-content: space-between; }
+  .transport .primary .nx { display: grid; text-align: left; gap: 3px; }
+  .transport .primary .nx small { font: 500 10px/1 var(--font-mono); opacity: .75; }
+  .transport .primary.pulse { animation: pulse 1.6s var(--ease-out) 2; }
+  @keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 transparent; } 40% { box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--accent) 70%, transparent); transform: translateY(-1px); } }
+  /* Sound toggle */
+  .snd svg { width: 16px; height: 16px; }
+  .snd[aria-pressed="true"] { color: var(--accent); }
+  .snd .bars { display: inline-flex; gap: 2px; align-items: end; height: 12px; }
+  .snd .bars i { width: 2px; background: currentColor; height: 3px; border-radius: 1px; }
+  .snd[aria-pressed="true"] .bars i:nth-child(1) { height: 5px; } .snd[aria-pressed="true"] .bars i:nth-child(2) { height: 9px; } .snd[aria-pressed="true"] .bars i:nth-child(3) { height: 6px; }
+  .snd.playing .bars i { animation: eq .22s ease-in-out infinite alternate; }
+  .snd .bars i:nth-child(2) { animation-delay: -.2s; } .snd .bars i:nth-child(3) { animation-delay: -.35s; }
+  @keyframes eq { from { height: 3px; } to { height: 12px; } }
+  @media (max-width: 760px) { .snd .lbl { display: none; } }
+
+  /* Work: one video per screen, wide space between, alternating sides */
+  .film-cut { min-height: 118vh; align-content: center; padding-top: 6vh; padding-bottom: 6vh; }
+  .film { margin: 0; width: min(76vw, calc((100vh - 220px) * 16 / 9)); }
+  .film-cut.trail .film { justify-self: end; }
+  .film__frame { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: var(--surface-2); box-shadow: var(--e2); }
+  .film__frame iframe, .film__frame .film__still { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
+  .film__still { object-fit: cover; transition: opacity .3s var(--ease-out); }
+  .film__frame.ready .film__still { opacity: 0; pointer-events: none; }
+  .film__chip { position: absolute; z-index: 2; left: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 8px; border: 0; cursor: pointer; font: 600 14px/1 var(--font-display); padding: 12px 16px; border-radius: 6px; background: var(--accent); color: var(--accent-ink); box-shadow: var(--e2); transition: transform .14s var(--ease-out), opacity .2s; text-decoration: none; }
+  .film__chip:active { transform: scale(.97); }
+  .film__chip[hidden] { display: none; }
+  .film__blocked { position: absolute; inset: 0; z-index: 1; display: grid; align-content: end; gap: 12px; padding: 20px; background: linear-gradient(180deg, transparent 35%, rgb(7 8 2 / .85)); }
+  .film__blocked p { font: 400 13px/1.45 var(--font-mono); color: #C9CED4; max-width: 46ch; }
+  .film__blocked .film__chip { position: static; justify-self: start; }
+  .film figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 14px; }
+  .film figcaption b { font-size: clamp(1.1rem, 1.8vw, 1.5rem); letter-spacing: -.02em; }
+  .film figcaption a { font: 400 12px/1 var(--font-mono); color: var(--ink-soft); white-space: nowrap; }
+  .film figcaption a:hover { color: var(--ink); }
+  .transport .primary .nx span { max-width: 190px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Grade: real stills, tinted by the wheel's hue */
+  .graded--real { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .gimg { margin: 0; position: relative; aspect-ratio: 16 / 9; border-radius: 4px; overflow: hidden; box-shadow: var(--e2); }
+  .gimg:nth-child(2) { margin-top: 8vh; }
+  .gimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gimg::after { content: ""; position: absolute; inset: 0; background: hsl(var(--gh) 85% 50%); mix-blend-mode: color; opacity: calc(var(--gk) * .65); }
+  /* The wheel grades this section only: the heading and the footage. Centre of the wheel = ungraded. */
+  #grade { --gh: 6; --gk: 0; }
+  #grade h2 { color: hsl(var(--gh) calc(var(--gk) * 90%) calc(93% - var(--gk) * 28%)); }
+  .gimg::before { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, transparent 55%, hsl(calc(var(--h) + 180) 40% 8% / .45)); pointer-events: none; }
+
+  /* A band of density only where the frame-one caption sits */
+  .zscrim { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; opacity: 0; pointer-events: none; background: linear-gradient(180deg, transparent, rgb(7 8 2 / .55) 45%, rgb(7 8 2 / .82)); }
+  .cut[data-g="bone"].about p:first-child { color: var(--bone-ink); }
+  .cut[data-g="bone"] .bio-todo { color: #A3400C !important; }
+  /* Scroll highlight: dim words brighten in reading order, scrubbed by scroll */
+  [data-hl] .hw { opacity: calc(.2 + .8 * var(--hl, 0)); transition: opacity .12s linear; }
+  @media (prefers-reduced-motion: reduce) { [data-hl] .hw { opacity: 1; } }
+  /* Pinned text sections: the content holds still and centred while scrolling drives the highlight */
+  .cut.pin { display: block; align-content: normal; padding: 0; min-height: 0; overflow: visible; height: calc(100vh + var(--pin, 50vh)); height: calc(100svh + var(--pin, 50vh)); }
+  .cut.pin > .pin__in { width: 100%; justify-self: stretch; position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; align-content: center; padding: 10vh var(--gutter); overflow: hidden; }
+  .cut.pin.trail > .pin__in { justify-items: end; text-align: right; }
+  @media (max-width: 760px) { .cut.pin > .pin__in { padding-bottom: calc(10vh + 64px); } }
+
+  /* Marker: a block that sweeps behind the phrase, left to right, scrubbed by --p (0..1) */
+  .mk { --mk-bg: var(--accent); --mk-ink: var(--accent-ink);
+        color: inherit; background: linear-gradient(var(--mk-bg), var(--mk-bg)) no-repeat 0 0 / calc(var(--p, 0) * 100%) 100%;
+        padding: 0 .1em; margin: 0 -.1em; -webkit-box-decoration-break: clone; box-decoration-break: clone; transition: color .2s linear; }
+  .mk.on { color: var(--mk-ink); }
+  .cut[data-g="accent"] .mk { --mk-bg: var(--accent-ink); --mk-ink: #F4EEE6; }
+  h2 .mk { padding: 0 .06em; margin: 0 -.06em; }
+  @media (prefers-reduced-motion: reduce) { .mk { --p: 1 !important; color: var(--mk-ink); } }
+
+  /* Underline: a thick orange stroke drawn left to right under "This is an edit." */
+  .ul { position: relative; display: inline-block; }
+  .ul::after { content: ""; position: absolute; left: 0; right: 0; bottom: -.08em; height: .085em; background: var(--accent); transform-origin: left center; transform: scaleX(var(--p, 0)); }
+
+  .bio-todo { font: 500 12px/1.4 var(--font-mono) !important; color: var(--accent) !important; }
+
+  @media (max-width: 760px) {
+    .film { width: 100%; }
+    .transport .primary { flex: 0 0 auto; }
+    .transport .primary .nx span { max-width: 160px; }
+    .film-cut { min-height: 100vh; }
+    .graded--real { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* ================= Olive and cream theme (visual language after casamomo.at) =================
+     Deep olive-black ground, warm cream type, muted olive greys. A classic serif for the name,
+     a regular-weight grotesk set large for everything else. Pill navigation, small chips, one cream button. */
+  :root {
+    --canvas: #070802; --surface: #0D0F06; --surface-2: #14170B; --line: #1F2312;
+    --ink: #F4EAD0; --ink-soft: #8C8770; --accent: #FFF4D8; --accent-ink: #12150A;
+    --bone: #EFE6CC; --bone-ink: #0D0F06; --v1: #1C2010; --a1: #161A0A;
+    --font-serif: "Cormorant", "Times New Roman", serif;
+    --e1: none; --e2: 0 18px 40px -18px rgb(5 6 2 / .6); --edge: none;
+  }
+  body { background: var(--canvas); color: var(--ink); }
+  ::selection { background: var(--ink); color: var(--accent-ink); }
+  /* Headings: large, regular weight, sentence case */
+  h1, h2, h3 { font-weight: 400; letter-spacing: -.04em; }
+  .word h2, .stat h2, .deliver h2 { text-transform: none; font-weight: 400; letter-spacing: -.045em; line-height: .92; }
+  .word h2 { font-size: clamp(3.6rem, 11vw, 12rem); }
+  .deliver h2 { font-size: clamp(3rem, 8.5vw, 9.5rem); }
+  .stat h2 { font-size: clamp(2.8rem, 7vw, 7.5rem); }
+  .zcap h2 { font-weight: 400; letter-spacing: -.04em; }
+  /* Grounds: olive (dark and accent) and cream */
+  .cut[data-g="dark"], .cut[data-g="accent"] { background: var(--canvas); color: var(--ink); --ink-soft: #8C8770; --line: #1F2312; }
+  .cut[data-g="bone"] { background: var(--bone); color: var(--bone-ink); --ink-soft: #5E5B45; --line: #D9CFB4; }
+  /* Markers: cream on olive, olive on cream */
+  .mk { --mk-bg: #FFF4D8; --mk-ink: #12150A; }
+  .cut[data-g="accent"] .mk { --mk-bg: #FFF4D8; --mk-ink: #12150A; }
+  .cut[data-g="bone"] .mk { --mk-bg: #14170A; --mk-ink: #FFF4D8; }
+  .mk.on { color: var(--mk-ink); }
+  .ul::after { background: #FFF4D8; }
+  /* Hero: the name split across the corners of a full-bleed frame of the footage */
+  .hero__bg { position: absolute; inset: 0; overflow: hidden; }
+  .hero__bg img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.08); transition: transform 2.4s cubic-bezier(.16, 1, .3, 1); }
+  .is-intro .hero__bg img { transform: scale(1.18); }
+  .hero__ph { position: absolute; inset: 0;
+      background: radial-gradient(ellipse at 62% 46%, #1A1E0E 0%, #0D0F06 55%, #070802 100%); }
+  .hero__ph::before { content: ""; position: absolute; inset: 0; opacity: .5;
+      background-image: repeating-linear-gradient(135deg, rgb(244 234 208 / .035) 0 1px, transparent 1px 18px); }
+  .hero__phtag { position: absolute; z-index: 1; right: var(--gutter); top: 50%; transform: translateY(-50%); font: 500 12px/1 var(--font-mono);
+      color: var(--ink-soft); padding: 8px 11px; border-radius: 4px; background: var(--surface-2); }
+  .hero__bg::after { content: ""; position: absolute; inset: 0; background:
+      linear-gradient(180deg, rgb(7 8 2 / .55), transparent 34%, transparent 58%, rgb(7 8 2 / .72)),
+      radial-gradient(ellipse at 18% 88%, rgb(7 8 2 / .55), transparent 55%); }
+  .hero__in { padding-top: 0; }
+  .hero .zname { position: absolute; inset: 96px var(--gutter) clamp(26px, 5vh, 52px); display: flex; flex-direction: column; justify-content: space-between;
+      font-family: var(--font-serif); font-weight: 600; text-transform: uppercase; letter-spacing: 0; line-height: .82;
+      font-size: min(13.5vw, 24vh); color: var(--ink); pointer-events: none; }
+  .hero .zname .ln:last-child { align-self: flex-end; padding-left: 0; }
+  .hero .zname .ln > span { color: var(--ink); -webkit-text-stroke: 0; }
+  .hero .zfoot { left: var(--gutter); right: auto; bottom: clamp(26px, 5vh, 52px); display: grid; gap: 18px; max-width: 30ch; }
+  .hero .zfoot p { font-size: clamp(1.15rem, 1.8vw, 1.6rem); line-height: 1.25; letter-spacing: -.01em; }
+  @media (max-width: 760px) {
+    .hero .zname { inset: 84px var(--gutter) 190px; font-size: 21vw; }
+    .hero .zfoot { bottom: 28px; right: var(--gutter); max-width: none; }
+  }
+  /* Buttons: one cream button style, with an arrow */
+  .btn { background: var(--ink); color: var(--accent-ink); border-radius: 3px; padding: 12px 16px; font: 500 16px/1 var(--font-display); box-shadow: none; }
+  .btn::after { content: "\2197"; font-size: .95em; }
+  .btn:hover { background: #FFFFFF; }
+  .deliver .btn { background: var(--ink); color: var(--accent-ink); font-size: 18px; padding: 16px 20px; }
+  .deliver .btn:hover { background: #FFFFFF; }
+  .deliver .email { color: var(--ink); font-family: var(--font-display); }
+  /* Chips: socials, section labels, spec tags */
+  .socials a, .deliver .socials a { border: 0; border-radius: 4px; background: var(--surface-2); color: var(--ink); padding: 10px 14px; font-weight: 500; }
+  .socials a:hover, .deliver .socials a:hover { background: #1F2312; }
+  .socials .mono, .deliver .socials .mono { color: var(--ink-soft); font-family: var(--font-display); }
+  .sec-label { position: absolute; top: auto; bottom: 32px; left: var(--gutter); right: auto; justify-self: start; align-self: end; display: flex; gap: 4px; pointer-events: none; text-align: left !important;
+      font: 500 13px/1 var(--font-display); }
+  .sec-label, .sec-label span { padding: 8px 11px; border-radius: 4px; background: var(--surface-2); color: var(--ink); }
+  .sec-label span { display: inline-block; color: var(--ink-soft); padding: 0; background: none; }
+  .cut[data-g="bone"] .sec-label { background: #E3D9BC; color: var(--bone-ink); }
+  .sec-label { gap: 10px; }
+  /* Media and data */
+  .film__frame { border-radius: 2px; box-shadow: var(--e2); outline: 0; }
+  .film__chip { background: var(--ink); color: var(--accent-ink); border-radius: 3px; box-shadow: none; }
+  .film figcaption b { font-weight: 400; font-size: clamp(1.2rem, 1.9vw, 1.6rem); }
+  .film figcaption a { font-family: var(--font-display); color: var(--ink-soft); }
+  .film figcaption a:hover { color: var(--ink); }
+  .job { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; box-shadow: none; }
+  .job__bar { background: #1F2312; border-radius: 0; } .job__bar i { background: var(--ink); }
+  .gimg { border-radius: 2px; }
+  .wave { color: var(--ink); opacity: .9; }
+  .meter { background: rgb(255 244 216 / .08); border-radius: 2px; }
+  .meter i { background: linear-gradient(0deg, #FFF4D8 0 62%, #C9C2A0 62% 86%, #9A9578 86%); }
+  .cut[data-g="dark"] .asm__lane, .cut[data-g="accent"] .asm__lane { background: var(--surface); }
+  .asm__lane { border-radius: 2px; }
+  .asm__clip { border-radius: 2px; background-color: #1C2010; color: var(--ink); background-image: repeating-linear-gradient(90deg, rgb(0 0 0 / .3) 0 1px, transparent 1px 50px); }
+  .asm__clip.hero, .cut[data-g="dark"] .asm__clip.hero, .cut[data-g="accent"] .asm__clip.hero { background-color: var(--ink); color: var(--accent-ink); }
+  .cut[data-g="bone"] .asm__lane { background: #E3D9BC; }
+  .cut[data-g="bone"] .asm__clip { background-color: #2A2E18; }
+  .cut[data-g="bone"] .asm__clip.hero { background-color: #14170A; color: #FFF4D8; }
+  .asm__lane.a .asm__clip { background: #2A2E18; color: var(--ink); }
+  .bio-todo, .cut[data-g="bone"] .bio-todo { color: var(--ink-soft) !important; font-family: var(--font-display) !important; }
+  .flashframe { background: var(--ink); }
+  /* Monospace stops at data */
+  .cut .mixnote, .cut .wheelhint, .sign, .bio-todo, .snd .lbl { font-family: var(--font-display) !important; letter-spacing: 0 !important; }
+  .cut .mixnote, .cut .wheelhint { font-size: 14px !important; }
+  .btn, .socials a, .navpill a, .navpill button { transition: transform .14s var(--ease-out), background-color .15s var(--ease-out), color .15s var(--ease-out), opacity .15s var(--ease-out); }
+  .btn:active, .navpill a:active, .navpill button:active { transform: scale(.97); }
+
+  /* Top bar: small serif name (appears once the hero has scrolled away) + a pill of links + the cream button */
+  .topbar { position: fixed; z-index: 35; top: 0; left: 0; right: 0; display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 22px var(--gutter); pointer-events: none; }
+  .wordmark { font: 600 26px/1 var(--font-serif); letter-spacing: .01em; text-transform: uppercase; color: var(--ink); opacity: 0; transform: translateY(-6px); transition: opacity .3s var(--ease-out), transform .3s var(--ease-out); pointer-events: auto; text-decoration: none; }
+  .wordmark.on { opacity: 1; transform: none; }
+  .topbar.light .wordmark { color: var(--bone-ink); }
+  .snd[aria-pressed="false"] .bars { display: none; }
+  .film__blocked p { font-family: var(--font-display); font-size: 14px; }
+  .navgroup { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+  .navpill { display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 4px; background: rgb(13 15 6 / .86); }
+  .navpill { box-shadow: inset 0 0 0 1px rgb(244 234 208 / .06); }
+  .navpill a, .navpill button { font: 500 15px/1 var(--font-display); color: var(--ink); text-decoration: none; background: none; border: 0; padding: 9px 10px; border-radius: 3px; cursor: pointer; letter-spacing: -.01em; }
+  .navpill a:hover, .navpill button:hover { background: #1F2312; }
+  .navpill .snd { display: inline-flex; align-items: center; gap: 7px; }
+  .navpill .snd .bars i { background: currentColor; }
+  .topbar .btn { padding: 11px 14px; font-size: 15px; }
+  @media (max-width: 760px) {
+    .topbar { padding: 14px var(--gutter); }
+    .wordmark { font-size: 20px; }
+    .navpill .hide-m { display: none; }
+    .navpill .snd .lbl { display: inline; }
+    .navpill a, .navpill button { font-size: 14px; padding: 8px 9px; }
+    .topbar .btn { padding: 10px 12px; font-size: 14px; }
+  }
+</style>
+</head>
+<body class="grain is-intro">
+<script>/* safety net: never leave the intro hidden */ setTimeout(function () { document.body.classList.remove("is-intro"); }, 2500);</script>
+<nav class="topbar" aria-label="Main">
+  <a class="wordmark" id="wordmark" href="#hero">Ydan Ganosa</a>
+  <div class="navgroup">
+    <div class="navpill">
+      <a class="hide-m" href="#work" data-go="Walking Through Manila">Work</a>
+      <a class="hide-m" href="#about" data-go="About">About</a>
+      <a class="hide-m" href="#contact" data-go="Contact">Contact</a>
+      <button class="snd" id="snd" type="button" aria-pressed="false" aria-label="Sound effects"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="lbl" id="sndLbl">Sound off</span></button>
+    </div>
+    <a class="btn" href="mailto:ydanganosa28@gmail.com">Email me</a>
+  </div>
+</nav>
+<div class="flashframe" aria-hidden="true"></div>
+<!-- Directional motion blur, driven per frame during transitions -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="mbv" x="0" y="-5%" width="100%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur id="mbvN" stdDeviation="0 0"/></filter>
+  <filter id="mbc" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feGaussianBlur id="mbcN" stdDeviation="0 0"/></filter>
+</svg>
+
+<header class="hero" id="hero" aria-label="Intro">
+  <div class="hero__bg hero__bg--ph" id="heroBg" aria-hidden="true"><div class="hero__ph"></div><span class="hero__phtag">Showreel clip · placeholder</span></div>
+  <div class="hero__in" id="heroIn">
+      <h1 class="zname" id="name" aria-label="Ydan Ganosa"><span class="ln" aria-hidden="true" style="--i:0"><span>Ydan</span></span><span class="ln" aria-hidden="true" style="--i:1"><span>Ganosa</span></span></h1>
+      <div class="zfoot" id="foot"><p>Video editor. Travel, sport and short-form, <mark class="mk" id="heroMk">cut one frame at a time.</mark></p><div><a class="btn" href="#contact" data-go="Contact">Work with me</a></div></div>
+  </div>
+</header>
+
+<section class="zstage" id="stage" aria-label="The timeline">
+  <div class="zpin">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="zlayer">
+      <div class="zcap zcap--a" id="capA"><h2><span class="ul" id="ulA">This is an edit.</span></h2><p>Thirty seconds on the timeline. At 30 frames a second, that is 900 frames.</p></div>
+      <div class="zcap zcap--b" id="capB"><h2><mark class="mk" id="mkB">I edit every one.</mark></h2><p>Zoomed in until a single frame fills the screen. That is where a cut becomes a decision.</p></div>
+      <div class="zscrim" id="scrim" aria-hidden="true"></div>
+      <div class="zcap zcap--c" id="capC"><h2>Frame one decides<br>if they stay.</h2></div>
+    </div>
+  </div>
+</section>
+
+<main>
+  <section data-stop="One second" class="cut pin stat" data-g="bone">
+    <div class="pin__in">
+    <h2 class="in">You get about <mark class="mk">one second.</mark></h2>
+    <p class="in" data-hl>Before the thumb moves on. I build every edit around that second.</p>
+    </div>
+  </section>
+
+  <section id="work" data-stop="Walking Through Manila" class="cut pin film-cut" data-g="dark" aria-label="Walking Through Manila" style="--pin:40vh">
+    <div class="pin__in">
+    <figure class="in film" data-yt="2haH5XZoxlo" data-title="Walking Through Manila">
+      <div class="film__frame">
+        <img class="film__still" src="assets/2haH5XZoxlo.jpg" alt="Still from Walking Through Manila" width="1280" height="720" loading="lazy" decoding="async">
+        <div class="film__mount"></div>
+        <button class="film__chip film__unmute" type="button" hidden>Tap for sound</button>
+      </div>
+      <figcaption><b>Walking Through Manila</b><a href="https://youtu.be/2haH5XZoxlo" target="_blank" rel="noopener">Watch on YouTube</a></figcaption>
+    </figure>
+    </div>
+  </section>
+
+  <section data-stop="Bataan Jetski" class="cut pin film-cut trail" data-g="dark" aria-label="Bataan Jetski" style="--pin:40vh">
+    <div class="pin__in">
+    <figure class="in film" data-yt="XTnQznHOBnI" data-title="Bataan Jetski">
+      <div class="film__frame">
+        <img class="film__still" src="assets/XTnQznHOBnI.jpg" alt="Still from Bataan Jetski" width="1280" height="720" loading="lazy" decoding="async">
+        <div class="film__mount"></div>
+        <button class="film__chip film__unmute" type="button" hidden>Tap for sound</button>
+      </div>
+      <figcaption><b>Bataan Jetski</b><a href="https://youtu.be/XTnQznHOBnI" target="_blank" rel="noopener">Watch on YouTube</a></figcaption>
+    </figure>
+    </div>
+  </section>
+
+  <section data-stop="The Philippines vs Malaysia" class="cut pin film-cut" data-g="dark" aria-label="The Philippines vs Malaysia" style="--pin:40vh">
+    <div class="pin__in">
+    <figure class="in film" data-yt="RiT8Mv5l1no" data-title="The Philippines vs Malaysia">
+      <div class="film__frame">
+        <img class="film__still" src="assets/RiT8Mv5l1no.jpg" alt="Still from The Philippines vs Malaysia" width="1280" height="720" loading="lazy" decoding="async">
+        <div class="film__mount"></div>
+        <button class="film__chip film__unmute" type="button" hidden>Tap for sound</button>
+      </div>
+      <figcaption><b>The Philippines vs Malaysia</b><a href="https://youtu.be/RiT8Mv5l1no" target="_blank" rel="noopener">Watch on YouTube</a></figcaption>
+    </figure>
+    </div>
+  </section>
+
+  <section data-stop="Hook" class="cut pin word" data-g="accent">
+    <div class="pin__in">
+    <h2 class="in">Hook.</h2>
+    <p class="in" data-hl>The strongest frame <mark class="mk">goes first.</mark> No warm-up, no logo sting.</p>
+    </div>
+  </section>
+
+  <section data-stop="Pace" class="cut pin word trail" data-g="bone" id="pace">
+    <div class="pin__in">
+    <h2 class="in">Pace.</h2>
+    <p class="in" data-hl>Every pause that doesn't earn its place <mark class="mk">comes out.</mark> Watch the timeline close up.</p>
+    <div class="asm" id="asm" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <section data-stop="Captions" class="cut pin word" data-g="dark">
+    <div class="pin__in">
+    <h2 class="in">Captions.</h2>
+    <p class="in" data-hl>Timed to the word and the beat. Readable <mark class="mk">with the sound off.</mark></p>
+    </div>
+  </section>
+
+  <section data-stop="Sound" class="cut pin word trail" data-g="accent">
+    <div class="pin__in">
+    <h2 class="in">Sound.</h2>
+    <div class="mixrow">
+      <div><svg class="wave" id="wave" aria-hidden="true"></svg><p class="mixnote">Hits, risers and silence <mark class="mk">placed like cuts.</mark> Scroll faster and the meters climb.</p></div>
+      <div class="meters" aria-hidden="true"><div class="meter"><i id="mL"></i></div><div class="meter"><i id="mR"></i></div></div>
+    </div>
+    </div>
+  </section>
+
+  <section data-stop="Grade" class="cut pin word" data-g="dark" id="grade" style="--pin:35vh">
+    <div class="pin__in">
+    <h2 class="in">Grade.</h2>
+    <div class="gradegrid">
+      <div>
+        <div class="wheel" id="wheel" role="slider" tabindex="0" aria-label="Grade wheel: shifts the colour of the whole page" aria-valuemin="0" aria-valuemax="360"><div class="wheel__dot" id="dot"></div></div>
+        <p class="wheelhint">Drag the wheel to grade the title and the footage. Centre is ungraded.</p>
+      </div>
+      <div class="graded graded--real">
+        <figure class="gimg"><img src="assets/XTnQznHOBnI.jpg" alt="Still from Bataan Jetski, regraded by the wheel" width="1280" height="720" loading="lazy"></figure>
+        <figure class="gimg"><img src="assets/RiT8Mv5l1no.jpg" alt="Still from The Philippines vs Malaysia, regraded by the wheel" width="1280" height="720" loading="lazy"></figure>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section id="about" data-stop="About" class="cut pin about" data-g="bone">
+    <div class="pin__in">
+    <p class="in" data-hl>I'm Ydan. Fast on the timeline, <mark class="mk">slow on the details.</mark></p>
+    <p class="in bio-todo">Bio coming soon.</p>
+    </div>
+  </section>
+
+  <section data-stop="Contact" class="cut deliver" data-g="accent" id="contact">
+    <h2 class="in">Send me<br><mark class="mk">the footage.</mark></h2>
+    <div class="in job" aria-live="polite">
+      <div class="job__top"><span>Your_Next_Edit.mp4</span><span id="rpct">0%</span></div>
+      <div class="job__bar"><i id="rbar"></i></div>
+      <div class="job__meta" id="rmeta">1920×1080 · 30 fps · H.264 · rendering</div>
+    </div>
+    <div class="done" id="done">
+      <div class="contact-row"><a class="btn" href="mailto:ydanganosa28@gmail.com">Email me</a><span class="email">ydanganosa28@gmail.com</span></div>
+      <ul class="socials">
+        <li><a href="https://www.instagram.com/y.ganosa/" target="_blank" rel="noopener">Instagram <span class="mono">@y.ganosa</span></a></li>
+        <li><a href="https://www.tiktok.com/@opeee13" target="_blank" rel="noopener">TikTok <span class="mono">@opeee13</span></a></li>
+        <li><a href="https://www.youtube.com/@Opeee13" target="_blank" rel="noopener">YouTube <span class="mono">@Opeee13</span></a></li>
+      </ul>
+      <div class="sign"><span>Ydan Ganosa · Video editor · © 2026</span><span>Ambience: Khanyisile56 on Freesound (CC0)</span></div>
+    </div>
+  </section>
+</main>
+
+
+
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="js/smooth.js?v=202612050543"></script>
+<script src="js/tc.js?v=202612050543"></script>
+<script src="js/zoomkit.js?v=202612050543"></script>
+<script src="js/sound.js?v=202612050543"></script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const stage = $("stage"), Z = Kit.zoom($("cv"));
+  const name = $("name"), foot = $("foot"), heroEl = $("hero"), heroIn = $("heroIn");
+  const stageMax = () => stage.offsetHeight - innerHeight;
+  const rNow = () => Kit.clamp((scrollY - stage.offsetTop) / stageMax());   // raw scroll through the stage
+  // [r, q] keyframes: the zoom moves, then HOLDS (flat) while each caption is on screen
+  const ZK = [[0, 0], [0.08, 0], [0.24, 0.29], [0.38, 0.29], [0.54, 0.58], [0.68, 0.58], [0.88, 1], [1, 1]];
+  const ZHOLDS = [[0, 0.08], [0.24, 0.38], [0.54, 0.68], [0.88, 1]];
+  function mapQ(r) {
+    for (let i = 1; i < ZK.length; i++) {
+      const [r0, q0] = ZK[i - 1], [r1, q1] = ZK[i];
+      if (r <= r1) { const t = r1 === r0 ? 1 : (r - r0) / (r1 - r0); const e = t * t * (3 - 2 * t); return q0 + (q1 - q0) * e; }
+    }
+    return 1;
+  }
+  const qNow = () => mapQ(rNow());
+
+  Kit.cuts();
+  Kit.grade($("wheel"), $("dot"), 6, 0, $("grade"));
+  Kit.meters($("mL"), $("mR"), Sound.level); // real audio level when sound is on
+  TC.wave($("wave"), { seed: 11, bars: 140 });
+  const asm = Kit.assembly($("asm"), $("pace"));
+  const rnd = Kit.render($("contact"), $("rbar"), $("rpct"), $("rmeta"), $("done"));
+
+  function frame() {
+    const q = qNow(), r = Z.draw(q);
+    // Hero: as it scrolls away, the name drifts up, grows and fades (scrubbed by the smooth scroll)
+    const hp = Kit.clamp(scrollY / heroEl.offsetHeight);
+    heroIn.style.transform = `translateY(${-10 * hp}%) scale(${1 + 0.2 * hp})`;
+    heroIn.style.opacity = String(1 - Kit.ss(0, 0.85, hp));
+    $("heroBg").style.opacity = String(1 - 0.75 * Kit.ss(0.05, 0.9, hp));
+    // Timeline: rises in from below, settling from a larger scale before it pins and the zoom begins
+    const enter = Kit.clamp(1 - stage.getBoundingClientRect().top / innerHeight);
+    $("cv").style.transform = enter < 1 ? `scale(${(1.3 - 0.3 * Kit.ss(0, 1, enter)).toFixed(4)})` : "";
+    $("capA").style.opacity = Kit.win(q, 0.2, 0.25, 0.38, 0.44);
+    $("capB").style.opacity = Kit.win(q, 0.48, 0.53, 0.66, 0.72);
+    $("capC").style.opacity = Kit.ss(0.86, 0.92, q);
+    $("scrim").style.opacity = Kit.ss(0.84, 0.92, q);
+    const rz = rNow();
+    Smooth.setUl($("ulA"), Kit.ss(0.24, 0.35, rz));
+    Smooth.setMk($("mkB"), Kit.ss(0.54, 0.65, rz));
+    const max = document.documentElement.scrollHeight - innerHeight;
+    $("wordmark").classList.toggle("on", scrollY > innerHeight * 0.6);
+    const under = document.elementsFromPoint(80, 40).find((el) => el.matches && el.matches(".cut"));
+    document.querySelector(".topbar").classList.toggle("light", !!under && under.dataset.g === "bone");
+    asm(); rnd();
+  }
+
+  /* ---------- Next cut: every press lands on the next beat ---------- */
+  function stops() {
+    const s = [{ y: 0, label: "Start", zoom: true }, { y: stage.offsetTop, label: "The timeline" }];
+    [[0.38, "This is an edit"], [0.68, "Every frame"], [1, "Frame one"]].forEach(([r, l]) => s.push({ y: Math.round(stage.offsetTop + r * stageMax()), label: l, zoom: true }));
+    document.querySelectorAll("main .cut").forEach((c) => s.push({
+      y: c.classList.contains("pin") ? c.offsetTop + c.offsetHeight - innerHeight
+        : c.offsetTop,
+      label: c.dataset.stop }));
+    const max = document.documentElement.scrollHeight - innerHeight;
+    s[s.length - 1].y = max; // the last cut lands where the render completes
+    return s;
+  }
+  /* ---------- Motion blur ---------- */
+  // Vertical blur on whatever sections are on screen while the page moves,
+  // and blur on the zoom canvas: sideways while it zooms, vertical once it scrolls away.
+  const mbv = $("mbvN"), mbc = $("mbcN"), cv = $("cv"), zpin = document.querySelector(".zpin");
+  let blurred = [];
+  // Vertical blur goes only on content that is actually moving on screen this frame:
+  // a pinned section's content holds still (sharp) while the page scrolls beneath it.
+  // cx: sideways blur on the zoom canvas while it zooms.
+  let lastTop = new WeakMap();
+  function setBlur(active, cx) {
+    blurred.forEach((el) => (el.style.filter = ""));
+    blurred = [];
+    if (!active) { lastTop = new WeakMap(); return; }
+    const els = [...document.querySelectorAll("main .cut")].map((c) => c.querySelector(":scope > .pin__in") || c);
+    els.push($("hero"), zpin);
+    let vmax = 0; const moving = [];
+    els.forEach((el) => {
+      const r = el.getBoundingClientRect(), prev = lastTop.get(el);
+      lastTop.set(el, r.top);
+      if (prev === undefined || r.bottom <= 0 || r.top >= innerHeight) return;
+      const v = Math.min(26, Math.abs(r.top - prev) * 0.32);
+      if (v > 0.4) { moving.push(el); vmax = Math.max(vmax, v); }
+    });
+    if (moving.length) {
+      mbv.setAttribute("stdDeviation", `0 ${vmax.toFixed(1)}`);
+      moving.forEach((el) => { el.style.filter = "url(#mbv)"; blurred.push(el); });
+    }
+    if (cx > 0.4) {
+      mbc.setAttribute("stdDeviation", `${cx.toFixed(1)} 0`);
+      cv.style.filter = "url(#mbc)"; blurred.push(cv);
+    }
+  }
+
+  /* ---------- Transitions: a whip scroll with blur and sound ---------- */
+  // ease in-out: slow off the mark, fast through the middle (where the blur peaks), settles on the beat
+  const whipEase = (t) => (t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2);
+  let cancel = null, target = null;
+  function whip(y, ms, onDone) {
+    const stageEnd = stage.offsetTop + stageMax();
+    let live = true, lastY = scrollY, lastQ = qNow();
+    const finish = () => { if (!live) return; live = false; target = null; setBlur(false, 0); onDone && onDone(); };
+    const stopScroll = Smooth.scrollToY(y, { duration: ms / 1000, easing: whipEase, onComplete: finish });
+    (function step() {
+      if (!live) return;
+      const dy = Math.abs(scrollY - lastY), q = qNow(), dq = Math.abs(q - lastQ);
+      lastY = scrollY; lastQ = q;
+      setBlur(true, Math.min(34, dq * 900));
+      requestAnimationFrame(step);
+    })();
+    setTimeout(finish, ms + 400); // safety: never leave blur on
+    return () => { stopScroll(); live = false; target = null; setBlur(false, 0); };
+  }
+
+  function go(stop) {
+    cancel && cancel();
+    Sound.tick();
+    if (TC.reduced) { scrollTo(0, stop.y); return; }
+    const from = scrollY, dir = stop.y >= from ? 1 : -1, dist = Math.abs(stop.y - from);
+    const stageEnd = stage.offsetTop + stageMax();
+    const zoomMove = from <= stageEnd + 2 && stop.y <= stageEnd + 2;   // both ends inside the zoom
+    const ms = zoomMove ? 720 : Math.min(950, 460 + dist * 0.22);
+    target = stop.y;
+    cancel = whip(stop.y, ms);
+  }
+  // Pressing again mid-move queues from where it is heading, so fast taps advance
+  const here = () => (target !== null ? target : scrollY);
+  const next = () => { const s = stops().find((s) => s.y > here() + 4); s ? go(s) : go(stops()[0]); };
+  const prev = () => { const s = stops().filter((s) => s.y < here() - 4).pop(); s && go(s); };
+
+  /* ---------- Section labels (two short lines, top-left) ---------- */
+  const LABELS = {
+    "One second": ["Attention", "The first second"], "Walking Through Manila": ["Travel vlog", "YouTube"],
+    "Bataan Jetski": ["Travel", "YouTube"], "The Philippines vs Malaysia": ["Sport", "YouTube"],
+    "Hook": ["Hook", "Open strong"], "Pace": ["Pace", "Rhythm"], "Captions": ["Captions", "Read on mute"],
+    "Sound": ["Sound", "Sound design"], "Grade": ["Grade", "Colour"], "About": ["About", "Ydan Ganosa"], "Contact": ["Contact", "Email or socials"],
+  };
+  document.querySelectorAll("main .cut").forEach((c) => {
+    const l = LABELS[c.dataset.stop]; if (!l) return;
+    const host = c.querySelector(":scope > .pin__in") || c;
+    const d = document.createElement("div"); d.className = "sec-label"; d.setAttribute("aria-hidden", "true");
+    d.innerHTML = `${l[0]}<span>${l[1]}</span>`; host.appendChild(d);
+  });
+
+  /* ---------- Sound ---------- */
+  // The sound button's bars move only while an effect is playing
+  let sfxT = 0;
+  addEventListener("sfx", (e) => { const b = $("snd"); b.classList.add("playing"); clearTimeout(sfxT); sfxT = setTimeout(() => b.classList.remove("playing"), e.detail * 1000); });
+  Sound.useTrack("assets/ambience.mp3"); // "Windy nature ambience" by Khanyisile56, Freesound, CC0
+  $("snd").addEventListener("click", () => Sound.toggle());
+  addEventListener("soundchange", (e) => {
+    $("snd").setAttribute("aria-pressed", String(e.detail));
+    $("sndLbl").textContent = e.detail ? "Sound on" : "Sound off";
+    if (e.detail) Sound.tick();
+  });
+  /* ---------- Work: a video plays when it arrives, pauses and mutes when it leaves ---------- */
+  const filmEls = [...document.querySelectorAll(".film")];
+  const players = new Map();
+  let ytReady = null;
+  function loadYT() {
+    if (ytReady) return ytReady;
+    ytReady = new Promise((res) => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { prev && prev(); res(); };
+      const tag = document.createElement("script"); tag.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(tag);
+    });
+    return ytReady;
+  }
+  // YouTube refuses some videos on other sites (usually a copyright claim). Show the still and a way out.
+  function blocked(fig) {
+    const st = players.get(fig); st.blocked = true; st.want = false;
+    const fr = fig.querySelector(".film__frame");
+    fr.classList.remove("ready");
+    fig.querySelector(".film__mount").innerHTML = "";
+    fig.querySelector(".film__unmute").hidden = true;
+    if (fr.querySelector(".film__blocked")) return;
+    const d = document.createElement("div"); d.className = "film__blocked";
+    d.innerHTML = `<p>This one plays on YouTube.</p><a class="film__chip" href="https://youtu.be/${fig.dataset.yt}" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M4 2l10 6-10 6z"/></svg>Watch on YouTube</a>`;
+    fr.appendChild(d);
+  }
+  function mount(fig) {
+    if (players.has(fig)) return players.get(fig);
+    const st = { p: null, ready: false, blocked: false, want: false, t: 0, pend: 0 };
+    players.set(fig, st);
+    loadYT().then(() => {
+      const host = document.createElement("div"); fig.querySelector(".film__mount").appendChild(host);
+      st.p = new YT.Player(host, {
+        host: "https://www.youtube-nocookie.com",
+        videoId: fig.dataset.yt,
+        playerVars: { rel: 0, playsinline: 1, modestbranding: 1, origin: location.origin },
+        events: {
+          onReady: () => { st.ready = true; fig.querySelector(".film__frame").classList.add("ready"); if (st.want) play(fig); },
+          onError: (e) => { if ([100, 101, 150, 152, 153].includes(e.data)) blocked(fig); },
+        },
+      });
+    });
+    return st;
+  }
+  function play(fig) {
+    const st = players.get(fig);
+    if (!st || !st.want || !st.ready || st.blocked) return;
+    const chip = fig.querySelector(".film__unmute");
+    // Sound only after the visitor has interacted (a click or key press); otherwise start muted
+    const canSound = !navigator.userActivation || navigator.userActivation.hasBeenActive;
+    if (canSound) { st.p.unMute(); st.p.setVolume(100); chip.hidden = true; } else { st.p.mute(); chip.hidden = false; }
+    st.p.playVideo();
+    clearTimeout(st.t);
+    st.t = setTimeout(() => { // the browser refused sound: play muted and offer the tap
+      if (st.want && !st.blocked && st.p.getPlayerState() !== 1) { st.p.mute(); st.p.playVideo(); chip.hidden = false; }
+    }, 1400);
+  }
+  function stopFilm(fig) {
+    const st = players.get(fig); if (!st) return;
+    st.want = false; clearTimeout(st.t); clearTimeout(st.pend);
+    if (st.ready && !st.blocked) { st.p.pauseVideo(); st.p.mute(); }
+  }
+  filmEls.forEach((fig) => fig.querySelector(".film__unmute").addEventListener("click", (e) => {
+    const st = players.get(fig);
+    if (st && st.ready) { st.p.unMute(); st.p.setVolume(100); st.p.playVideo(); }
+    e.currentTarget.hidden = true;
+  }));
+  // Load players as they come near; play the one that settles on screen (not ones the whip passes through)
+  const nearIO = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && mount(e.target)), { rootMargin: "120% 0px" });
+  const viewIO = new IntersectionObserver((es) => es.forEach((e) => {
+    const fig = e.target, st = mount(fig);
+    if (e.intersectionRatio >= 0.6) { clearTimeout(st.pend); st.pend = setTimeout(() => { st.want = true; play(fig); }, 260); }
+    else if (e.intersectionRatio < 0.35) stopFilm(fig);
+  }), { threshold: [0, 0.35, 0.6, 1] });
+  filmEls.forEach((f) => { nearIO.observe(f); viewIO.observe(f); });
+
+  // The music steps out for the video block and picks up where it left off after it
+  const inBlock = new Set();
+  const blockIO = new IntersectionObserver((es) => {
+    es.forEach((e) => (e.isIntersecting ? inBlock.add(e.target) : inBlock.delete(e.target)));
+    Sound.hold(inBlock.size > 0);
+  }, { threshold: 0.3 });
+  document.querySelectorAll(".film-cut").forEach((c) => blockIO.observe(c));
+  // Top bar links and the hero button glide to their section's stop
+  document.querySelectorAll("[data-go]").forEach((a) => a.addEventListener("click", (e) => {
+    const st = stops().find((x) => x.label === a.dataset.go); if (!st) return;
+    e.preventDefault(); go(st);
+  }));
+  addEventListener("keydown", (e) => {
+    if (/INPUT|TEXTAREA/.test(e.target.tagName) || e.target.id === "wheel") return;
+    if (e.key === "m") { Sound.toggle(); return; }
+    if (e.key === "ArrowRight" || e.key === "n") { e.preventDefault(); next(); }
+    if (e.key === "ArrowLeft" || e.key === "p") { e.preventDefault(); prev(); }
+  });
+  ["wheel", "touchstart"].forEach((t) => addEventListener(t, () => cancel && cancel(), { passive: true }));
+
+  /* ---------- Stoppers: never leave the reader between two beats ---------- */
+  // Holds are ranges where the page is "at rest": the hero, each zoom hold, each pinned section, the end.
+  // When scrolling comes to rest outside a hold, the page glides onto the nearest hold in the direction of travel.
+  function holds() {
+    const H = innerHeight, max = document.documentElement.scrollHeight - H, m = stageMax();
+    const out = [[0, 0]];
+    ZHOLDS.forEach(([a, b]) => out.push([stage.offsetTop + a * m, stage.offsetTop + b * m]));
+    document.querySelectorAll("main .cut.pin").forEach((c) => out.push([c.offsetTop, c.offsetTop + c.offsetHeight - H]));
+    out.push([max, max]);
+    return out;
+  }
+  let lastScrollY = scrollY, dirY = 1, settleT = 0, touching = false, settling = null;
+  addEventListener("touchstart", () => { touching = true; settling && settling(); }, { passive: true });
+  addEventListener("touchend", () => { touching = false; queueSettle(); }, { passive: true });
+  addEventListener("wheel", () => { settling && settling(); settling = null; }, { passive: true });
+  function queueSettle() { clearTimeout(settleT); settleT = setTimeout(settle, 220); }
+  addEventListener("scroll", () => {
+    const d = scrollY - lastScrollY; if (Math.abs(d) > 0.5) dirY = Math.sign(d); lastScrollY = scrollY;
+    if (target === null && !settling) queueSettle();
+  }, { passive: true });
+  function settle() {
+    if (target !== null || touching || TC.reduced) return;
+    const L = Smooth.lenis;
+    if (L && L.isScrolling) { queueSettle(); return; }      // still gliding: wait for it to come to rest
+    const y = scrollY, hs = holds(), tol = 3;
+    if (hs.some(([a, b]) => y >= a - tol && y <= b + tol)) return; // resting inside a hold: leave the reader alone
+    const ahead = hs.filter(([a]) => a > y).sort((p, q) => p[0] - q[0])[0];
+    const behind = hs.filter(([, b]) => b < y).sort((p, q) => q[1] - p[1])[0];
+    let to;
+    if (dirY > 0) to = ahead ? ahead[0] : behind[1];
+    else to = behind ? behind[1] : ahead[0];
+    const dist = Math.abs(to - y);
+    const dur = Math.min(1.1, 0.45 + dist / 1800), stEnd = stage.offsetTop + stageMax();
+    settling = Smooth.scrollToY(to, { duration: dur, onComplete: () => (settling = null) });
+  }
+
+  addEventListener("scroll", () => requestAnimationFrame(frame), { passive: true });
+  addEventListener("resize", () => { Z.size(); frame(); });
+  addEventListener("gradechange", () => requestAnimationFrame(frame));
+  document.fonts && document.fonts.ready.then(frame);
+  frame();
+
+  setTimeout(() => { document.body.classList.remove("is-intro"); Kit.flash(); }, 160);
+  setTimeout(() => {
+    const m = $("heroMk"), t0 = performance.now(), D = TC.reduced ? 1 : 900;
+    (function sweep(now) { const k = Math.min(1, (now - t0) / D); Smooth.setMk(m, 1 - Math.pow(1 - k, 3)); if (k < 1) requestAnimationFrame(sweep); })(t0);
+  }, 1150);
+})();
+</script>
+</body>
+</html>

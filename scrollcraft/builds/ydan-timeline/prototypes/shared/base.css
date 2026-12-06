@@ -1,0 +1,97 @@
+/* Shared floor for every prototype. Each prototype themes on top of this. */
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@300..800&family=Geist+Mono:wght@400;500;600&display=swap");
+
+:root {
+  --canvas: #0D0E10;
+  --surface: #16181B;
+  --surface-2: #1E2125;
+  --line: #2A2E33;
+  --ink: #ECEEF1;
+  --ink-soft: #98A0AA;
+  --accent: #FF4B36;          /* playhead red */
+  --accent-ink: #160806;
+  --v1: #3E6FB0;              /* video clip blue */
+  --v2: #8C5BB8;              /* title clip violet, used sparingly as clip colour only */
+  --a1: #3E9A6E;              /* audio green */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font-display: "Geist", system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, monospace;
+  --gutter: clamp(16px, 4vw, 56px);
+  --e1: 0 1px 2px rgb(4 5 6 / .5), 0 4px 12px rgb(4 5 6 / .35);
+  --e2: 0 2px 4px rgb(4 5 6 / .5), 0 12px 32px rgb(4 5 6 / .45);
+  --edge: inset 0 1px 0 rgb(255 255 255 / .06);
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--line) var(--canvas); }
+body {
+  margin: 0; background: var(--canvas); color: var(--ink);
+  font-family: var(--font-display); font-size: 16px; line-height: 1.6;
+  letter-spacing: .005em; -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--accent); color: var(--accent-ink); }
+a { color: inherit; text-underline-offset: .2em; text-decoration-thickness: 1px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+h1, h2, h3 { text-wrap: balance; margin: 0; letter-spacing: -.035em; line-height: .98; font-weight: 700; }
+p { text-wrap: pretty; margin: 0; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.soft { color: var(--ink-soft); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Grain: a lit room, not a flat dark page */
+.grain::after {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 999; opacity: .05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Placeholder frame: honest about being a stand-in for a real reel */
+.ph {
+  position: relative; overflow: hidden; background: var(--surface-2);
+  background-image:
+    linear-gradient(135deg, rgb(255 255 255 / .04) 25%, transparent 25% 50%, rgb(255 255 255 / .04) 50% 75%, transparent 75%);
+  background-size: 18px 18px;
+}
+.ph__tag {
+  position: absolute; left: 10px; bottom: 10px; font: 500 11px/1 var(--font-mono);
+  color: var(--ink-soft); background: rgb(13 14 16 / .8); padding: 5px 7px; border-radius: 3px;
+}
+
+/* ---------- Contact block: three end actions, prototype switcher ---------- */
+.cta-switch { display: inline-flex; gap: 2px; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+.cta-switch button {
+  font: 500 12px/1 var(--font-mono); color: var(--ink-soft); background: none; border: 0;
+  padding: 8px 11px; border-radius: 4px; cursor: pointer; transition: background-color .15s var(--ease-out), color .15s var(--ease-out);
+}
+.cta-switch button:hover { color: var(--ink); }
+.cta-switch button[aria-pressed="true"] { background: var(--surface-2); color: var(--ink); box-shadow: var(--edge); }
+.cta-switch button:active { transform: translateY(1px); }
+.cta-note { font: 400 11px/1.4 var(--font-mono); color: var(--ink-soft); }
+[data-cta] [data-variant] { display: none; }
+[data-cta][data-active="email"] [data-variant="email"],
+[data-cta][data-active="call"] [data-variant="call"],
+[data-cta][data-active="socials"] [data-variant="socials"] { display: revert; }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 10px; white-space: nowrap;
+  font: 600 16px/1 var(--font-display); text-decoration: none;
+  background: var(--accent); color: var(--accent-ink); padding: 16px 22px; border-radius: 6px;
+  box-shadow: var(--e1); transition: transform .14s var(--ease-out), background-color .15s var(--ease-out);
+}
+.btn:hover { background: #FF6350; }
+.btn:active { transform: scale(.97); }
+.socials { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 0; }
+.socials a {
+  display: inline-flex; align-items: center; gap: 8px; text-decoration: none; padding: 12px 16px;
+  border: 1px solid var(--line); border-radius: 6px; font-weight: 600; background: var(--surface);
+  transition: border-color .15s var(--ease-out), transform .14s var(--ease-out);
+}
+.socials a:hover { border-color: var(--ink-soft); }
+.socials a:active { transform: scale(.97); }
+.socials .mono { color: var(--ink-soft); font-size: 13px; font-weight: 400; }
+
+.proto-meta { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; font: 400 12px/1.4 var(--font-mono); color: var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}

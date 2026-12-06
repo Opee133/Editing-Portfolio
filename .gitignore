@@ -1,0 +1,8 @@
+# Raw source audio (the site uses the compressed assets/ambience.mp3)
+*.wav
+
+# Python and OS clutter
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

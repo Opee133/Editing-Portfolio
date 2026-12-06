@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ydan Ganosa · P5 Media Pool</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  :root { --canvas: #0F0D0B; --surface: #181513; --surface-2: #211D1A; --line: #302A25; --ink: #F1EBE3; --ink-soft: #A89C8F; --accent: #E8B07A; --accent-ink: #1A1006; --side: 220px; }
+  .btn:hover { background: #F0C392; }
+
+  /* Bin: an index of objects, and it jumps */
+  .bin { position: fixed; top: 0; left: 0; bottom: 0; width: var(--side); z-index: 10; border-right: 1px solid var(--line); background: var(--surface); display: flex; flex-direction: column; }
+  .bin__head { padding: 18px 18px 14px; border-bottom: 1px solid var(--line); }
+  .bin__head b { display: block; font-size: 17px; letter-spacing: -.02em; }
+  .bin__head span { font: 400 11px/1.6 var(--font-mono); color: var(--ink-soft); }
+  .bin ol { list-style: none; margin: 0; padding: 8px; display: grid; gap: 1px; overflow: auto; }
+  .bin a { display: grid; grid-template-columns: 28px 1fr; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 4px; text-decoration: none; font-size: 13px; color: var(--ink-soft); transition: background-color .15s var(--ease-out), color .15s; }
+  .bin a:hover { background: var(--surface-2); color: var(--ink); }
+  .bin a.on { background: var(--surface-2); color: var(--ink); box-shadow: var(--edge); }
+  .bin a i { width: 28px; aspect-ratio: 9/16; border-radius: 2px; background: #3A3129; }
+  .bin a.on i { background: var(--accent); }
+  .bin__tc { margin-top: auto; padding: 14px 18px; border-top: 1px solid var(--line); font: 600 13px/1 var(--font-mono); color: var(--accent); }
+
+  .stage { margin-left: var(--side); position: relative; }
+  .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: grid; grid-template-rows: 30px 1fr; }
+  .ruler { position: relative; border-bottom: 1px solid var(--line); background: var(--surface); overflow: hidden; }
+  .ruler__in { position: absolute; inset: 0 auto 0 0; will-change: transform; }
+  .ruler span { position: absolute; top: 0; height: 100%; border-left: 1px solid var(--line); font: 400 10px/30px var(--font-mono); color: var(--ink-soft); padding-left: 5px; }
+  .track { position: relative; overflow: hidden; }
+  .rail { position: absolute; top: 0; bottom: 0; left: 0; display: flex; align-items: center; gap: clamp(28px, 5vw, 80px); padding: 0 calc(50vw - var(--side) / 2 - 16vh); will-change: transform; }
+  .playhead { position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--accent); z-index: 3; pointer-events: none; }
+
+  .obj { flex: none; display: grid; gap: 14px; transition: opacity .25s var(--ease-out); opacity: .5; }
+  .obj.live { opacity: 1; }
+  .obj__frame { position: relative; height: 60vh; aspect-ratio: 9/16; border-radius: 6px; overflow: hidden; box-shadow: var(--e2); cursor: ew-resize; touch-action: pan-y; background: var(--surface-2); }
+  .obj__frame canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .obj__skim { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgb(255 255 255 / .1); }
+  .obj__skim i { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent); }
+  .label { font: 400 12px/1.55 var(--font-mono); color: var(--ink-soft); max-width: 34vh; }
+  .label b { display: block; font: 600 15px/1.3 var(--font-display); color: var(--ink); letter-spacing: -.01em; margin-bottom: 4px; }
+  .label dl { display: grid; grid-template-columns: auto 1fr; gap: 0 12px; margin: 0; }
+  .label dd { margin: 0; color: var(--ink); }
+
+  .intro-frame { background: var(--accent); color: var(--accent-ink); display: grid; align-content: end; padding: 7% 8%; }
+  .intro-frame h1 { font-size: clamp(2.6rem, 6.4vh, 4.6rem); letter-spacing: -.06em; line-height: .86; }
+  .intro-frame p { font-size: clamp(.85rem, 1.7vh, 1rem); margin-top: 12px; line-height: 1.4; max-width: 22ch; }
+  .is-intro .obj--intro { transform: translateY(-14vh); opacity: 0; }
+  .obj--intro { transition: transform .5s var(--ease-out), opacity .12s linear; }
+  .is-intro .intro-frame h1 { clip-path: inset(0 0 100% 0); }
+  .intro-frame h1 { transition: clip-path .3s var(--ease-out) .42s; clip-path: inset(0 0 0 0); }
+
+  .inquiry { background: var(--surface-2); border: 1px dashed #5A4D40; display: grid; align-content: space-between; padding: 8%; cursor: default; }
+  .inquiry h2 { font-size: clamp(1.8rem, 4.2vh, 3rem); letter-spacing: -.045em; line-height: .95; }
+  .inquiry [data-cta] { display: grid; gap: 10px; }
+  .inquiry .socials { flex-direction: column; }
+  .inquiry .socials a { width: 100%; justify-content: space-between; font-size: 14px; padding: 10px 12px; }
+
+  .notes { margin-left: var(--side); padding: 14vh var(--gutter) 10vh; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6vw; border-top: 1px solid var(--line); }
+  .notes h2 { font-size: clamp(2rem, 4vw, 3.6rem); }
+  .notes p { color: var(--ink-soft); max-width: 52ch; }
+  .notes p + p { margin-top: 14px; }
+  .notes .proto-meta { margin-top: 28px; }
+
+  @media (max-width: 860px) {
+    :root { --side: 0px; }
+    .bin { position: fixed; top: auto; bottom: 0; right: 0; width: auto; height: auto; flex-direction: row; border-right: 0; border-top: 1px solid var(--line); }
+    .bin__head, .bin__tc { display: none; }
+    .bin ol { display: flex; overflow-x: auto; padding: 6px; }
+    .bin a { grid-template-columns: 1fr; padding: 6px; }
+    .bin a span { display: none; }
+    .bin a i { width: 20px; }
+    .obj__frame { height: 52vh; }
+    .pin { padding-bottom: 50px; }
+    .notes { grid-template-columns: 1fr; padding-bottom: 90px; }
+  }
+</style>
+</head>
+<body class="grain is-intro">
+<nav class="bin" aria-label="Media pool">
+  <div class="bin__head"><b>Ydan Ganosa</b><span>Media pool · Short-form editor</span></div>
+  <ol id="bin"></ol>
+  <div class="bin__tc" id="tc" aria-hidden="true">00:00:00:00</div>
+</nav>
+
+<section class="stage" id="stage">
+  <div class="pin">
+    <div class="ruler" aria-hidden="true"><div class="ruler__in" id="ruler"></div></div>
+    <div class="track">
+      <div class="playhead" aria-hidden="true"></div>
+      <div class="rail" id="rail">
+        <article class="obj obj--intro" data-name="Ydan Ganosa" data-short="Intro">
+          <div class="obj__frame intro-frame"><h1>Ydan<br>Ganosa</h1><p>Short-form editor. Reels, TikToks and Shorts that hold to the last frame.</p></div>
+          <div class="label"><b>Clip 00 · Ydan Ganosa</b><dl><dt>Role</dt><dd>Editor, captions, sound</dd><dt>Format</dt><dd>9:16 · 1080×1920</dd><dt>Status</dt><dd>Taking new work</dd></dl></div>
+        </article>
+        <!-- reels are generated: identical label schema, no exceptions -->
+        <article class="obj" data-name="Inquiry" data-short="Your reel" id="contact">
+          <div class="obj__frame inquiry">
+            <h2>Your reel<br>goes here.</h2>
+            <div data-cta data-active="email">
+              <a data-variant="email" class="btn" href="mailto:hello@ydanganosa.com">Email me</a>
+              <span data-variant="email" class="mono soft" style="font-size:12px">hello@ydanganosa.com</span>
+              <a data-variant="call" class="btn" href="#">Book a call</a>
+              <span data-variant="call" class="mono soft" style="font-size:12px">15 min video call</span>
+              <ul class="socials" data-variant="socials">
+                <li><a href="#">Instagram <span class="mono">@ydan.edits</span></a></li>
+                <li><a href="#">TikTok <span class="mono">@ydan.edits</span></a></li>
+                <li><a href="#">YouTube <span class="mono">@ydanganosa</span></a></li>
+              </ul>
+            </div>
+          </div>
+          <div class="label"><b>Clip 07 · Your reel</b><dl><dt>Role</dt><dd>Editor, captions, sound</dd><dt>Format</dt><dd>9:16 · 1080×1920</dd><dt>Status</dt><dd>Waiting on your footage</dd></dl></div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="notes">
+  <h2>Clip notes.</h2>
+  <div>
+    <p>I'm Ydan. I edit short-form for people who need the first second to land and the last frame to loop. Every reel in this pool was cut, captioned and sound-designed on one timeline.</p>
+    <p>Placeholder bio. Swap in where you edit from, who you edit for, and what you love cutting.</p>
+    <div class="proto-meta">
+      <div class="cta-switch" role="group" aria-label="Prototype: compare end actions">
+        <button data-pick="email">Email</button><button data-pick="call">Book a call</button><button data-pick="socials">Socials</button>
+      </div>
+      <span>Prototype control · contacts are placeholders · <a href="index.html">all prototypes</a></span>
+    </div>
+  </div>
+</section>
+
+<script src="shared/cta.js"></script>
+<script>
+(() => {
+  const FPS = 30;
+  const REELS = [1, 2, 3, 4, 5, 6].map((n) => ({ n, frames: 840 + n * 37, hue: [12, 200, 32, 160, 280, 50][n - 1] }));
+  const rail = document.getElementById("rail"), inquiry = document.getElementById("contact");
+
+  // Build reel objects with the shared label schema
+  REELS.forEach((r) => {
+    const a = document.createElement("article");
+    a.className = "obj"; a.dataset.name = `Reel 0${r.n}`; a.dataset.short = `Reel 0${r.n}`;
+    a.innerHTML = `<div class="obj__frame" tabindex="0" aria-label="Reel 0${r.n}, placeholder. Use arrow keys to skim."><canvas></canvas><div class="obj__skim"><i></i></div><span class="ph__tag">Reel 0${r.n} · placeholder</span></div>
+      <div class="label"><b>Clip 0${r.n} · Reel title</b><dl><dt>Role</dt><dd>Editor, captions, sound</dd><dt>Format</dt><dd>9:16 · 1080×1920</dd><dt>Status</dt><dd>Awaiting YouTube link</dd></dl></div>`;
+    rail.insertBefore(a, inquiry);
+    r.el = a; r.cv = a.querySelector("canvas"); r.ix = a.querySelector(".obj__skim i"); r.f = 0;
+  });
+
+  // Placeholder frame painter: honest stand-in until real frames arrive
+  function paint(r, f) {
+    const c = r.cv, w = (c.width = c.clientWidth * 1.5), h = (c.height = c.clientHeight * 1.5), x = c.getContext("2d");
+    const t = f / r.frames, hue = r.hue + t * 50;
+    const g = x.createLinearGradient(0, 0, w * (0.3 + t), h);
+    g.addColorStop(0, `hsl(${hue} 32% 22%)`); g.addColorStop(1, `hsl(${hue + 30} 28% 9%)`);
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = `hsla(${hue} 40% 70% / .18)`;
+    x.beginPath(); x.arc(w * (0.2 + 0.6 * t), h * (0.35 + 0.2 * Math.sin(t * 9)), w * 0.32, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "rgba(241,235,227,.9)"; x.font = `600 ${w * 0.06}px Geist Mono, monospace`;
+    x.fillText(TC.fmt(f / FPS).slice(3), w * 0.07, h * 0.08);
+    r.ix.style.left = t * 100 + "%"; r.f = f;
+  }
+
+  // Skimming: pointer position across a clip scrubs its frames
+  REELS.forEach((r) => {
+    const fr = r.el.querySelector(".obj__frame");
+    const skim = (e) => { const b = fr.getBoundingClientRect(); const t = Math.min(1, Math.max(0, (e.clientX - b.left) / b.width)); r.hover = true; paint(r, Math.round(t * r.frames)); };
+    fr.addEventListener("pointermove", skim);
+    fr.addEventListener("pointerdown", skim);
+    fr.addEventListener("pointerleave", () => (r.hover = false));
+    fr.addEventListener("keydown", (e) => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); paint(r, Math.min(r.frames, Math.max(0, r.f + (e.key === "ArrowRight" ? 15 : -15)))); } });
+  });
+
+  const objs = [...document.querySelectorAll(".obj")];
+  const stage = document.getElementById("stage"), ruler = document.getElementById("ruler"), tc = document.getElementById("tc");
+  const bin = document.getElementById("bin");
+  objs.forEach((o, i) => {
+    const li = document.createElement("li");
+    li.innerHTML = `<a href="#"><i></i><span>${o.dataset.short}</span></a>`;
+    li.querySelector("a").addEventListener("click", (e) => { e.preventDefault(); jump(i); });
+    bin.appendChild(li);
+  });
+  const binLinks = [...bin.querySelectorAll("a")];
+  let span = 0, PXS = 60;
+
+  function layout() {
+    const vw = stage.clientWidth;
+    span = rail.scrollWidth - vw;
+    stage.style.height = innerHeight + span + "px";
+    ruler.innerHTML = ""; ruler.style.width = rail.scrollWidth + "px";
+    for (let x = 0, s = 0; x < rail.scrollWidth; x += PXS * 5, s += 5) { const m = document.createElement("span"); m.style.left = x + "px"; m.textContent = TC.fmt(s).slice(3); ruler.appendChild(m); }
+    REELS.forEach((r) => paint(r, r.f));
+  }
+  function jump(i) {
+    const o = objs[i], vw = stage.clientWidth;
+    const target = Math.min(span, Math.max(0, o.offsetLeft + o.offsetWidth / 2 - vw / 2));
+    scrollTo({ top: stage.offsetTop + target, behavior: TC.reduced ? "auto" : "smooth" });
+  }
+  function frame() {
+    const off = Math.min(span, Math.max(0, scrollY - stage.offsetTop));
+    rail.style.transform = `translateX(${-off}px)`; ruler.style.transform = `translateX(${-off}px)`;
+    const centre = off + stage.clientWidth / 2;
+    tc.textContent = TC.fmt(centre / PXS);
+    objs.forEach((o, i) => {
+      const live = centre >= o.offsetLeft - 40 && centre <= o.offsetLeft + o.offsetWidth + 40;
+      o.classList.toggle("live", live); binLinks[i].classList.toggle("on", live);
+      // the clip under the playhead skims with the scroll itself
+      const r = REELS.find((r) => r.el === o);
+      if (r && live && !r.hover) paint(r, Math.round(Math.min(1, Math.max(0, (centre - o.offsetLeft) / o.offsetWidth)) * r.frames));
+    });
+  }
+
+  layout(); frame();
+  addEventListener("resize", () => { layout(); frame(); });
+  addEventListener("scroll", () => requestAnimationFrame(frame), { passive: true });
+  document.fonts && document.fonts.ready.then(() => { layout(); frame(); });
+  setTimeout(() => document.body.classList.remove("is-intro"), 160);
+})();
+</script>
+</body>
+</html>

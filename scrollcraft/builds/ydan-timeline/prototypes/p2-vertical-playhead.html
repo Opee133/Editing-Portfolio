@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ydan Ganosa · P2 Vertical Playhead</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  :root { --accent: #FFB21E; --accent-ink: #1A1204; --ph-y: 42vh; --rail: 168px; }
+  .btn:hover { background: #FFC24D; }
+
+  /* The fixed playhead line across the whole viewport */
+  .playhead { position: fixed; left: 0; right: 0; top: var(--ph-y); height: 1px; background: var(--accent); z-index: 20; pointer-events: none; transition: transform .7s var(--ease-out); }
+  .playhead__tc { position: absolute; left: 12px; top: -26px; font: 600 13px/1 var(--font-mono); color: var(--accent); }
+  .playhead::after { content: ""; position: absolute; left: calc(var(--rail) - 7px); top: -7px; border: 7px solid transparent; border-left: 10px solid var(--accent); }
+  .is-intro .playhead { transform: translateY(calc(-1 * var(--ph-y) - 4px)); }
+
+  .wrap { display: grid; grid-template-columns: var(--rail) 1fr; min-height: 100vh; }
+
+  /* Vertical tracks, scrolling with the document */
+  .rail { position: relative; border-right: 1px solid var(--line); background: var(--surface); display: grid; grid-template-columns: repeat(3, 1fr); }
+  .rail__lane { position: relative; border-right: 1px solid var(--line); }
+  .rail__lane:last-child { border-right: 0; }
+  .rail__head { position: sticky; top: 0; z-index: 2; height: 32px; display: grid; place-items: center; font: 500 11px/1 var(--font-mono); color: var(--ink-soft); background: var(--surface-2); border-bottom: 1px solid var(--line); }
+  .vclip { position: absolute; left: 4px; right: 4px; border-radius: 3px; box-shadow: var(--edge); transition: filter .2s, opacity .2s; opacity: .55; }
+  .vclip.live { opacity: 1; filter: brightness(1.15); }
+  .vclip--v1 { background: var(--v1); background-image: repeating-linear-gradient(180deg, rgb(0 0 0 / .22) 0 1px, transparent 1px 64px); }
+  .vclip--v2 { background: #6A4F93; }
+  .vclip--a { background: #1F4D38; color: #57C08D; overflow: hidden; }
+  .vclip--a svg { position: absolute; width: 100%; height: 100%; }
+  .vclip span { position: absolute; top: 8px; left: 0; right: 0; text-align: center; writing-mode: vertical-rl; font: 500 10px/1 var(--font-mono); color: #EAF0F8; padding-top: 4px; white-space: nowrap; }
+  .marker-end { position: absolute; left: 0; right: 0; height: 3px; background: var(--accent); }
+
+  /* Content */
+  main { min-width: 0; }
+  .sec { min-height: 100vh; padding: calc(var(--ph-y) - 4.2rem) var(--gutter) 18vh; position: relative; transition: opacity .3s var(--ease-out); }
+  .sec:not(.live) .dim { opacity: .38; }
+  .dim { transition: opacity .3s var(--ease-out); }
+
+  .hero { padding-top: 0; height: 100vh; min-height: 560px; display: block; overflow: hidden; }
+  /* Two lines at .86 line-height: the midline sits .86em below the top. Put it on the playhead. */
+  .cutname { position: relative; font-size: clamp(4rem, 16vw, 15rem); font-weight: 800; letter-spacing: -.06em; line-height: .86; margin-top: calc(var(--ph-y) - .86em); }
+  .cutname .half { display: block; }
+  .cutname .half + .half { position: absolute; inset: 0; }
+  .cutname .top { clip-path: inset(0 0 50% 0); }
+  .cutname .bot { clip-path: inset(50% 0 0 0); color: var(--accent); transform: translateX(var(--split, 0px)); }
+  .is-intro .cutname .bot { --split: -8vw; }
+  .is-intro .cutname .top { transform: translateX(4vw); }
+  .cutname .half { transition: transform .5s var(--ease-out) .5s; }
+  .hero__sub { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; margin-top: 28px; }
+  .hero__sub p { font-size: clamp(1.05rem, 1.6vw, 1.3rem); max-width: 34ch; }
+  .hero__sub .mono { font-size: 12px; color: var(--ink-soft); }
+
+  h2 { font-size: clamp(2.4rem, 6vw, 5.6rem); max-width: 12ch; }
+  .lead { display: flex; gap: 14px; align-items: baseline; font: 500 12px/1 var(--font-mono); color: var(--accent); margin-bottom: 20px; }
+
+  .craft__list { margin-top: 48px; display: grid; gap: 0; max-width: 980px; }
+  .craft__item { display: grid; grid-template-columns: 170px 1fr; gap: 24px; padding: 26px 0; border-top: 1px solid var(--line); }
+  .craft__item .mono { font-size: 12px; color: var(--ink-soft); }
+  .craft__item b { font-size: clamp(1.4rem, 2.6vw, 2.2rem); letter-spacing: -.025em; line-height: 1.1; display: block; }
+  .craft__item p { color: var(--ink-soft); margin-top: 8px; max-width: 54ch; }
+
+  .reels { margin-top: 48px; display: grid; grid-template-columns: repeat(3, minmax(0, 260px)); gap: 18px; }
+  .reels .ph { aspect-ratio: 9/16; border-radius: 6px; box-shadow: var(--e2); }
+  .reels .ph:nth-child(2) { transform: translateY(48px); }
+
+  .about { display: grid; align-content: center; }
+  .about p { font-size: clamp(1.4rem, 3vw, 2.6rem); line-height: 1.22; letter-spacing: -.02em; max-width: 26ch; }
+  .about p + p { font-size: 1rem; letter-spacing: 0; line-height: 1.6; color: var(--ink-soft); max-width: 54ch; margin-top: 22px; }
+
+  .contact h2 { max-width: 14ch; }
+  .contact .row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 36px 0 28px; }
+  .endcard { margin-top: 12vh; padding-top: 18px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; font: 400 12px/1 var(--font-mono); color: var(--ink-soft); }
+
+  @media (max-width: 760px) {
+    :root { --rail: 54px; --ph-y: 38vh; }
+    .rail { grid-template-columns: 1fr; }
+    .rail__lane:not(.v1) { display: none; }
+    .vclip span { display: none; }
+    .cutname { font-size: clamp(3.4rem, 19vw, 6rem); }
+    .craft__item { grid-template-columns: 1fr; gap: 6px; }
+    .reels { grid-template-columns: repeat(2, 1fr); }
+    .reels .ph:nth-child(3) { display: none; }
+    .playhead__tc { left: calc(var(--rail) + 8px); }
+  }
+</style>
+</head>
+<body class="grain is-intro">
+<div class="playhead" aria-hidden="true"><span class="playhead__tc" id="tc">00:00:00:00</span></div>
+
+<div class="wrap">
+  <aside class="rail" aria-hidden="true">
+    <div class="rail__lane"><div class="rail__head">V2</div><div id="v2"></div></div>
+    <div class="rail__lane v1"><div class="rail__head">V1</div><div id="v1"></div></div>
+    <div class="rail__lane"><div class="rail__head">A1</div><div id="a1"></div></div>
+  </aside>
+
+  <main>
+    <section class="sec hero live" data-clip="Ydan_Intro.mov">
+      <h1 class="cutname" aria-label="Ydan Ganosa">
+        <span class="half top" aria-hidden="true">Ydan<br>Ganosa</span>
+        <span class="half bot" id="bot" aria-hidden="true">Ydan<br>Ganosa</span>
+      </h1>
+      <div class="hero__sub">
+        <p>Short-form editor. Every cut placed where the thumb would leave.</p>
+        <span class="mono">Reels · TikTok · Shorts</span>
+      </div>
+    </section>
+
+    <section class="sec craft" data-clip="Craft.mov">
+      <div class="dim">
+        <h2>The edit is the argument.</h2>
+        <div class="craft__list">
+          <div class="craft__item"><span class="mono">IN 00:00 · OUT 00:01</span><div><b>The hook lands before the swipe.</b><p>The first second decides everything, so it gets the most attention on the timeline.</p></div></div>
+          <div class="craft__item"><span class="mono">Pacing</span><div><b>No dead frames.</b><p>Breaths, ums and pauses come out. What is left moves at the speed people actually watch.</p></div></div>
+          <div class="craft__item"><span class="mono">Captions</span><div><b>Readable on mute.</b><p>Words timed to speech and beat, set big enough for a phone held at arm's length.</p></div></div>
+          <div class="craft__item"><span class="mono">Sound</span><div><b>Hits, risers, silence.</b><p>Sound design that makes a cut feel like a decision instead of an accident.</p></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec work" data-clip="Reels.mov">
+      <div class="dim">
+        <h2>Selected reels.</h2>
+        <div class="reels">
+          <div class="ph"><span class="ph__tag">Reel 01 · placeholder</span></div>
+          <div class="ph"><span class="ph__tag">Reel 02 · placeholder</span></div>
+          <div class="ph"><span class="ph__tag">Reel 03 · placeholder</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec about" data-clip="About.mov">
+      <div class="dim">
+        <p>I'm Ydan. I live inside the timeline so your audience never finds a reason to leave it.</p>
+        <p>Placeholder bio. A few honest lines about where you edit from, who you edit for, and the kind of reel you love cutting.</p>
+      </div>
+    </section>
+
+    <section class="sec contact" data-clip="Contact.mov" id="contact">
+      <div class="dim">
+        <h2>Your reel is the next clip.</h2>
+        <div class="row" data-cta data-active="email">
+          <a data-variant="email" class="btn" href="mailto:hello@ydanganosa.com">Email me</a>
+          <span data-variant="email" class="mono soft">hello@ydanganosa.com</span>
+          <a data-variant="call" class="btn" href="#">Book a call</a>
+          <span data-variant="call" class="mono soft">15 min video call</span>
+          <ul class="socials" data-variant="socials">
+            <li><a href="#">Instagram <span class="mono">@ydan.edits</span></a></li>
+            <li><a href="#">TikTok <span class="mono">@ydan.edits</span></a></li>
+            <li><a href="#">YouTube <span class="mono">@ydanganosa</span></a></li>
+          </ul>
+        </div>
+        <div class="proto-meta">
+          <div class="cta-switch" role="group" aria-label="Prototype: compare end actions">
+            <button data-pick="email">Email</button><button data-pick="call">Book a call</button><button data-pick="socials">Socials</button>
+          </div>
+          <span>Prototype control · contacts are placeholders · <a href="index.html">all prototypes</a></span>
+        </div>
+        <div class="endcard"><span>Ydan Ganosa · Video editor</span><span id="endtc">End of timeline</span></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="shared/cta.js"></script>
+<script>
+(() => {
+  const secs = [...document.querySelectorAll(".sec")];
+  const PX_PER_SEC = 90; // document pixels per second of "timeline"
+  const tc = document.getElementById("tc");
+  const bot = document.getElementById("bot");
+
+  function build() {
+    ["v1", "v2", "a1"].forEach((k) => (document.getElementById(k).innerHTML = ""));
+    const off = document.querySelector(".rail__head").offsetHeight;
+    secs.forEach((s, i) => {
+      const top = s.offsetTop - off, h = s.offsetHeight;
+      const c = document.createElement("div");
+      c.className = "vclip vclip--v1"; c.style.top = top + 2 + "px"; c.style.height = h - 4 + "px";
+      c.innerHTML = `<span>${s.dataset.clip}</span>`; document.getElementById("v1").appendChild(c);
+      if (i !== 3) {
+        const t = document.createElement("div");
+        t.className = "vclip vclip--v2"; t.style.top = top + h * 0.08 + "px"; t.style.height = h * 0.55 + "px";
+        t.innerHTML = `<span>Title ${i + 1}</span>`; document.getElementById("v2").appendChild(t);
+      }
+    });
+    const total = document.querySelector("main").offsetHeight;
+    const a = document.createElement("div");
+    a.className = "vclip vclip--a"; a.style.top = "4px"; a.style.height = total - 8 - off + "px";
+    a.innerHTML = `<svg aria-hidden="true"></svg>`; document.getElementById("a1").appendChild(a);
+    // vertical waveform
+    const svg = a.querySelector("svg"), r = TC.rng(5), bars = Math.round(total / 6), bh = 1000 / bars;
+    let d = "";
+    for (let i = 0; i < bars; i++) { const w = Math.max(6, r() * (0.4 + 0.6 * Math.abs(Math.sin(i / 9))) * 95); d += `<rect y="${(i * bh).toFixed(2)}" x="${((100 - w) / 2).toFixed(2)}" height="${(bh * 0.7).toFixed(2)}" width="${w.toFixed(2)}"/>`; }
+    svg.setAttribute("viewBox", "0 0 100 1000"); svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("fill", "currentColor"); svg.innerHTML = d;
+    const end = document.createElement("div");
+    end.className = "marker-end"; end.style.top = total - off - 3 + "px";
+    document.getElementById("v1").appendChild(end);
+  }
+
+  function frame() {
+    const lineY = innerHeight * parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ph-y")) / 100;
+    const docY = scrollY + lineY;
+    tc.textContent = TC.fmt(Math.max(0, docY - lineY) / PX_PER_SEC);
+    const clips = document.querySelectorAll("#v1 .vclip");
+    secs.forEach((s, i) => {
+      const live = docY >= s.offsetTop && docY < s.offsetTop + s.offsetHeight;
+      s.classList.toggle("live", live);
+      clips[i] && clips[i].classList.toggle("live", live);
+    });
+    // Split edit: the lower half of the name slides as you scroll off the hero
+    if (!document.body.classList.contains("is-intro") && !TC.reduced) {
+      bot.style.setProperty("--split", Math.min(scrollY * 0.12, 160) + "px");
+    }
+  }
+
+  build(); frame();
+  addEventListener("scroll", () => requestAnimationFrame(frame), { passive: true });
+  addEventListener("resize", () => { build(); frame(); });
+  document.fonts && document.fonts.ready.then(() => { build(); frame(); });
+
+  // Oomph: the playhead drops from the top and cuts the name into place.
+  setTimeout(() => {
+    document.body.classList.remove("is-intro");
+    setTimeout(() => { bot.style.transitionDelay = "0s"; document.querySelector(".cutname .top").style.transitionDelay = "0s"; }, 1200);
+  }, 200);
+})();
+</script>
+</body>
+</html>

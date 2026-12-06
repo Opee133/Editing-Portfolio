@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ydan Ganosa · P4 Zoom</title>
+<link rel="stylesheet" href="shared/base.css">
+<style>
+  :root { --accent: #4C82FF; --accent-ink: #050B1C; }
+  .btn:hover { background: #6E99FF; }
+
+  .stage { height: 640vh; position: relative; }
+  .pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .layer { position: absolute; inset: 0; padding: clamp(20px, 5vh, 56px) var(--gutter); pointer-events: none; }
+  .hero h1 { font-size: clamp(4.2rem, 17.5vw, 19rem); font-weight: 800; letter-spacing: -.07em; line-height: .8; transform-origin: 0 0; will-change: transform, opacity; }
+  .hero h1 span { display: block; }
+  .hero h1 span:last-child { padding-left: 8vw; }
+  .is-intro .hero h1 { transform: scale(1.12); opacity: 0; letter-spacing: .02em; }
+  .hero h1 { transition: transform .55s var(--ease-out), opacity .1s linear, letter-spacing .55s var(--ease-out); }
+  .hero__foot { position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(20px, 5vh, 56px); display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; }
+  .hero__foot p { font-size: clamp(1rem, 1.5vw, 1.25rem); max-width: 30ch; }
+
+  .cap { position: absolute; opacity: 0; will-change: opacity, transform; }
+  .cap h2 { font-size: clamp(2.6rem, 7vw, 7rem); letter-spacing: -.055em; }
+  .cap p { font-size: clamp(1.05rem, 1.6vw, 1.35rem); margin-top: 14px; max-width: 32ch; color: var(--ink-soft); }
+  .cap--a { left: var(--gutter); top: 12vh; }
+  .cap--b { right: var(--gutter); top: 12vh; text-align: right; }
+  .cap--b p { margin-left: auto; }
+  .cap--c { left: var(--gutter); bottom: 10vh; }
+  .cap--c h2 { color: var(--ink); text-shadow: 0 2px 24px rgb(5 8 18 / .5); }
+
+  /* Zoom slider: the scroll, exposed as the editor's own control */
+  .zoom { position: fixed; right: var(--gutter); bottom: 22px; z-index: 10; display: flex; align-items: center; gap: 12px; padding: 10px 14px; background: rgb(22 24 27 / .92); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--e2); transition: opacity .2s var(--ease-out), transform .2s var(--ease-out); }
+  .zoom.off { opacity: 0; transform: translateY(8px); pointer-events: none; }
+  .zoom label { font: 500 11px/1 var(--font-mono); color: var(--ink-soft); }
+  .zoom input { width: 160px; accent-color: var(--accent); cursor: pointer; }
+  .zoom output { font: 600 12px/1 var(--font-mono); min-width: 7ch; text-align: right; }
+
+  /* After the zoom: type is the imagery */
+  .poster { padding: 18vh var(--gutter); }
+  .stack { display: grid; gap: 2vh; }
+  .stack .w { font-weight: 800; letter-spacing: -.07em; line-height: .8; }
+  .stack .w1 { font-size: clamp(4rem, 22vw, 24rem); }
+  .stack .w2 { font-size: clamp(2rem, 7vw, 7rem); justify-self: end; color: var(--accent); }
+  .stack .w3 { font-size: clamp(3rem, 14vw, 15rem); }
+  .stack .w4 { font-size: clamp(1.6rem, 4vw, 4rem); justify-self: center; }
+  .stack p { font-size: 1rem; color: var(--ink-soft); max-width: 40ch; }
+  .stack .w { opacity: .15; transform: translateY(4vh); transition: opacity .35s var(--ease-out), transform .45s var(--ease-out); }
+  .stack .w.seen { opacity: 1; transform: none; }
+
+  .reels { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: clamp(10px, 2vw, 28px); align-items: end; max-width: 1100px; }
+  .reels figure { margin: 0; }
+  .reels .ph { aspect-ratio: 9/16; border-radius: 4px; }
+  .reels figcaption { font: 400 12px/1.5 var(--font-mono); color: var(--ink-soft); margin-top: 10px; }
+  .reels-title { font-size: clamp(2.6rem, 8vw, 8rem); letter-spacing: -.06em; margin-bottom: 6vh; }
+
+  .about { max-width: 60ch; }
+  .about p:first-child { font-size: clamp(1.5rem, 3vw, 2.6rem); line-height: 1.2; letter-spacing: -.02em; color: var(--ink); }
+  .about p + p { margin-top: 20px; color: var(--ink-soft); }
+
+  /* Close: the quietest type on the page */
+  .close { padding: 22vh var(--gutter) 14vh; font-size: 15px; display: grid; gap: 18px; max-width: 70ch; }
+  .close h2 { font-size: 15px; font-weight: 600; letter-spacing: 0; line-height: 1.4; }
+  .close a.line { color: var(--ink); text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: .3em; font-weight: 600; }
+  .close ul { list-style: none; padding: 0; margin: 0; display: flex; gap: 20px; flex-wrap: wrap; }
+
+  @media (max-width: 760px) {
+    .reels { grid-template-columns: 1fr 1fr; }
+    .reels figure:nth-child(3) { display: none; }
+    .zoom input { width: 110px; }
+    .cap--b { left: var(--gutter); text-align: left; }
+    .cap--b p { margin-left: 0; }
+  }
+</style>
+</head>
+<body class="grain is-intro">
+<section class="stage" id="stage" aria-label="Intro">
+  <div class="pin">
+    <canvas id="cv" aria-hidden="true"></canvas>
+    <div class="layer hero">
+      <h1 id="name"><span>Ydan</span><span>Ganosa</span></h1>
+      <div class="hero__foot" id="heroFoot"><p>Short-form editor. Reels, TikToks and Shorts cut one frame at a time.</p><span class="mono soft" id="tc">00:00:00:00</span></div>
+    </div>
+    <div class="layer">
+      <div class="cap cap--a" id="capA"><h2>This is a reel.</h2><p>Thirty seconds on the timeline. At 30 frames a second, that is 900 frames.</p></div>
+      <div class="cap cap--b" id="capB"><h2>I edit every one.</h2><p>Zoomed in until a single frame fills the screen. That is where a cut becomes a decision.</p></div>
+      <div class="cap cap--c" id="capC"><h2>Frame one decides<br>if they stay.</h2></div>
+    </div>
+  </div>
+</section>
+
+<div class="zoom off" id="zoom">
+  <label for="zr">Zoom</label>
+  <input type="range" id="zr" min="0" max="1000" value="0" aria-describedby="zo">
+  <output id="zo" class="mono">1×</output>
+</div>
+
+<main>
+  <section class="poster">
+    <div class="stack">
+      <div class="w w1">Hook.</div>
+      <div class="w w2">Pace that never sags.</div>
+      <div class="w w3">Captions.</div>
+      <div class="w w4">Sound on the cut.</div>
+      <p>Four things on every timeline I touch. The hook lands in the first second, the pacing has no dead frames, the captions read on mute, and the sound makes each cut feel decided.</p>
+    </div>
+  </section>
+
+  <section class="poster">
+    <h2 class="reels-title">Selected reels.</h2>
+    <div class="reels">
+      <figure><div class="ph"><span class="ph__tag">Reel 01 · placeholder</span></div><figcaption>Client · Platform · Length</figcaption></figure>
+      <figure><div class="ph"><span class="ph__tag">Reel 02 · placeholder</span></div><figcaption>Client · Platform · Length</figcaption></figure>
+      <figure><div class="ph"><span class="ph__tag">Reel 03 · placeholder</span></div><figcaption>Client · Platform · Length</figcaption></figure>
+    </div>
+  </section>
+
+  <section class="poster about">
+    <p>I'm Ydan. Most people see a thirty second video. I see nine hundred chances to lose someone, and I don't waste one.</p>
+    <p>Placeholder bio. A few honest lines about where you edit from, who you edit for, and what you love cutting.</p>
+  </section>
+
+  <footer class="close" id="contact">
+    <h2>Ydan Ganosa, video editor.</h2>
+    <div data-cta data-active="email">
+      <p data-variant="email">Have footage? <a class="line" href="mailto:hello@ydanganosa.com">Email me</a> at hello@ydanganosa.com.</p>
+      <p data-variant="call">Have footage? <a class="line" href="#">Book a call</a>, fifteen minutes, and we'll plan the edit.</p>
+      <ul data-variant="socials">
+        <li><a class="line" href="#">Instagram</a> <span class="mono soft">@ydan.edits</span></li>
+        <li><a class="line" href="#">TikTok</a> <span class="mono soft">@ydan.edits</span></li>
+        <li><a class="line" href="#">YouTube</a> <span class="mono soft">@ydanganosa</span></li>
+      </ul>
+    </div>
+    <div class="proto-meta">
+      <div class="cta-switch" role="group" aria-label="Prototype: compare end actions">
+        <button data-pick="email">Email</button><button data-pick="call">Book a call</button><button data-pick="socials">Socials</button>
+      </div>
+      <span>Prototype control · contacts are placeholders · <a href="index.html">all prototypes</a></span>
+    </div>
+  </footer>
+</main>
+
+<script src="shared/cta.js"></script>
+<script>
+(() => {
+  const FPS = 30, TOTAL_F = 60 * FPS;
+  const CLIPS = [ // frames
+    { s: 0, e: 180, c: "#3E6FB0", n: "Hook_Test.mov" },
+    { s: 180, e: 540, c: "#3E6FB0", n: "Talking_Head.mov" },
+    { s: 540, e: 1440, c: "#4C82FF", n: "Reel_03.mov", target: true },
+    { s: 1440, e: 1800, c: "#3E6FB0", n: "Outro.mov" },
+  ];
+  const T = CLIPS.find((c) => c.target);
+  const cv = document.getElementById("cv"), ctx = cv.getContext("2d");
+  const stage = document.getElementById("stage"), zr = document.getElementById("zr"), zo = document.getElementById("zo"), zoomUi = document.getElementById("zoom");
+  const name = document.getElementById("name"), heroFoot = document.getElementById("heroFoot"), tc = document.getElementById("tc");
+  const capA = document.getElementById("capA"), capB = document.getElementById("capB"), capC = document.getElementById("capC");
+  let W = 0, H = 0, DPR = 1;
+
+  const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const win = (x, a, b, c, d) => ss(a, b, x) * (1 - ss(c, d, x));
+
+  function size() {
+    DPR = Math.min(2, devicePixelRatio || 1);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * DPR; cv.height = H * DPR; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  function progress() {
+    const max = stage.offsetHeight - innerHeight;
+    return Math.min(1, Math.max(0, (scrollY - stage.offsetTop) / max));
+  }
+
+  function draw(q) {
+    // zoom: 1x shows the whole 60s project across 88% width; max shows one frame across the width
+    const baseW = W * 0.88, basePPF = baseW / TOTAL_F;
+    const zMax = W / basePPF; // one frame = full width
+    const zq = ss(0.12, 0.92, q);
+    const z = Math.exp(Math.log(zMax) * zq);
+    const ppf = basePPF * z;
+    // focus drifts from project centre to frame 1 of the target clip
+    const focus = (TOTAL_F / 2) + (T.s + 0.5 - TOTAL_F / 2) * ss(0.12, 0.6, q);
+    const x0 = W / 2 - focus * ppf;
+    const fill = ss(0.72, 0.95, q);
+    const bandH = 54 + (H - 54) * fill;
+    const y = (H * 0.64) * (1 - fill) - bandH / 2 * (1 - fill);
+
+    ctx.clearRect(0, 0, W, H);
+    // ruler
+    ctx.fillStyle = "#16181B"; ctx.fillRect(0, y - 26, W, 26);
+    ctx.fillStyle = "#98A0AA"; ctx.font = "500 10px Geist Mono, monospace";
+    const stepF = [1, 2, 5, 10, 15, 30, 60, 150, 300, 600].find((s) => s * ppf > 90) || 600;
+    const fStart = Math.max(0, Math.floor(-x0 / ppf / stepF) * stepF);
+    for (let f = fStart; f <= TOTAL_F; f += stepF) {
+      const x = x0 + f * ppf; if (x > W) break;
+      ctx.fillRect(x, y - 26, 1, 26);
+      ctx.fillText(TC.fmt(f / FPS).slice(3), x + 4, y - 9);
+    }
+    // clips
+    CLIPS.forEach((c) => {
+      const a = Math.max(-10, x0 + c.s * ppf), b = Math.min(W + 10, x0 + c.e * ppf);
+      if (b < 0 || a > W) return;
+      ctx.fillStyle = c.c; ctx.fillRect(a + 1, y, b - a - 2, bandH);
+      if (b - a > 120 && ppf < 4) { ctx.fillStyle = "#EAF0F8"; ctx.font = "500 11px Geist Mono, monospace"; ctx.fillText(c.n, a + 10, y + 18); }
+    });
+    // frame cells once they get wide enough to see
+    if (ppf > 2.5) {
+      const f0 = Math.max(0, Math.floor(-x0 / ppf)), f1 = Math.min(TOTAL_F, Math.ceil((W - x0) / ppf));
+      for (let f = f0; f <= f1; f++) {
+        const x = x0 + f * ppf, inReel = f >= T.s && f < T.e;
+        // at frame scale, each frame of the reel becomes a 9:16 placeholder picture
+        if (inReel && ppf > 90) {
+          const k = Math.min(1, (ppf - 90) / 300);
+          ctx.fillStyle = `rgba(13,14,16,${0.9 * k})`; ctx.fillRect(x, y, ppf, bandH);
+          const fh = bandH * 0.78, fw = Math.min(ppf * 0.8, fh * 9 / 16), fx = x + (ppf - fw) / 2, fy = y + (bandH - fh) / 2;
+          const g = ctx.createLinearGradient(fx, fy, fx + fw, fy + fh);
+          g.addColorStop(0, `rgba(76,130,255,${0.55 * k})`); g.addColorStop(1, `rgba(30,33,37,${k})`);
+          ctx.fillStyle = g; ctx.fillRect(fx, fy, fw, fh);
+          if (k > 0.5 && fw > 120) { ctx.fillStyle = "rgba(152,160,170,.9)"; ctx.font = "500 11px Geist Mono, monospace"; ctx.fillText("placeholder frame", fx + 10, fy + fh - 12); }
+        }
+        ctx.fillStyle = "rgba(5,8,18,.55)"; ctx.fillRect(x, y, Math.max(1, Math.min(2, ppf * 0.08)), bandH);
+        if (ppf > 46 && inReel) {
+          ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.font = `600 ${Math.min(14, 10 + ppf / 60)}px Geist Mono, monospace`;
+          ctx.fillText("F" + String(f - T.s + 1).padStart(3, "0"), x + 8, y + bandH - 12);
+        }
+      }
+    }
+    // playhead
+    const px = W / 2; // the focus frame always sits under the playhead
+    ctx.fillStyle = "#4C82FF"; ctx.fillRect(Math.round(px), y - 34, 2, bandH + 34);
+    ctx.beginPath(); ctx.moveTo(px - 6, y - 34); ctx.lineTo(px + 8, y - 34); ctx.lineTo(px + 1, y - 24); ctx.fill();
+
+    const frameAt = Math.max(0, Math.min(TOTAL_F, (px - x0) / ppf));
+    tc.textContent = TC.fmt(frameAt / FPS);
+    zo.textContent = z < 10 ? z.toFixed(1) + "×" : Math.round(z) + "×";
+  }
+
+  function frame() {
+    const q = progress();
+    draw(q);
+    // hero type scales up past the camera as the zoom begins
+    if (!document.body.classList.contains("is-intro")) {
+      const out = ss(0.02, 0.14, q);
+      name.style.transform = `scale(${1 + out * 1.6})`; name.style.opacity = 1 - out;
+      heroFoot.style.opacity = 1 - ss(0.0, 0.08, q);
+    }
+    capA.style.opacity = win(q, 0.18, 0.24, 0.38, 0.44);
+    capB.style.opacity = win(q, 0.46, 0.52, 0.66, 0.72);
+    capC.style.opacity = ss(0.86, 0.92, q);
+    zoomUi.classList.toggle("off", q <= 0.01 || q >= 0.999);
+    if (document.activeElement !== zr) zr.value = Math.round(q * 1000);
+  }
+
+  zr.addEventListener("input", () => {
+    const max = stage.offsetHeight - innerHeight;
+    scrollTo({ top: stage.offsetTop + (zr.value / 1000) * max, behavior: "auto" });
+  });
+
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && e.target.classList.add("seen")), { threshold: 0.4 });
+  document.querySelectorAll(".stack .w").forEach((w) => io.observe(w));
+
+  size(); frame();
+  addEventListener("resize", () => { size(); frame(); });
+  addEventListener("scroll", () => requestAnimationFrame(frame), { passive: true });
+  document.fonts && document.fonts.ready.then(frame);
+
+  // Oomph: the name slams in at scale with its tracking snapping shut
+  setTimeout(() => { document.body.classList.remove("is-intro"); setTimeout(() => (name.style.transition = "none"), 700); }, 160);
+})();
+</script>
+</body>
+</html>
