@@ -5,6 +5,10 @@ The whole site is built around an editing timeline: the first scroll zooms from 
 whole project down to a single frame, then each section holds still while its key
 words are highlighted.
 
+**Live site:** https://opee133.github.io/Editing-Portfolio/
+Every push to `main` republishes it (see `.github/workflows/pages.yml`); only the
+`site/` folder is published.
+
 ## Run it locally
 
 Double-click **`start-site.bat`**, or from a terminal:
