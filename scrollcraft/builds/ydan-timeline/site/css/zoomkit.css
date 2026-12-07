@@ -22,7 +22,7 @@
 .zcap--a { left: var(--gutter); top: 12vh; }
 .zcap--b { right: var(--gutter); top: 12vh; text-align: right; }
 .zcap--b p { margin-left: auto; }
-.zcap--c { left: var(--gutter); bottom: 12vh; }
+.zcap--c { left: var(--gutter); right: var(--gutter); bottom: 12vh; }
 .zcap--c h2 { text-shadow: 0 2px 24px rgb(7 8 2 / .55); }
 
 /* Transport: the button that drives it for you */
