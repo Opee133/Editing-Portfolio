@@ -42,7 +42,7 @@ players on pages opened from a file.
 
 ## Still to do
 
-- Bio for the About section (currently "Bio coming soon").
 - Opening-screen clip and the frame-one still (currently placeholders).
-- Two videos are blocked from playing on other sites by copyright claims on their music;
-  they show a "Watch on YouTube" fallback until the claims are cleared.
+
+Note: on the local preview (127.0.0.1) YouTube refuses to play some videos and the site
+shows a "Watch on YouTube" fallback. On the live site all three play.

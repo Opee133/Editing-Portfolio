@@ -267,10 +267,21 @@
   .cut .mixnote, .cut .wheelhint { font-size: 16px !important; }
   .bio-todo { font-size: 15px !important; }
   .sign { font-size: 14px; }
+  /* About: words left, portrait right; on phones the photo sits above the words */
+  .about__grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6vw; width: 100%; }
+  .about .about__lead { color: var(--bone-ink); font-size: clamp(1.3rem, 2.4vw, 2rem); line-height: 1.3; letter-spacing: -.015em; max-width: 30ch; margin-bottom: 18px; }
+  .about .about__bio { color: var(--ink-soft); font-size: clamp(1rem, 1.25vw, 1.15rem); line-height: 1.55; max-width: 42ch; }
+  .about__photo { margin: 0; height: min(68vh, 640px); aspect-ratio: 3 / 4; border-radius: 2px; overflow: hidden; box-shadow: var(--e2); background: #E3D9BC; }
+  .about__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; display: block; }
+  @media (max-width: 760px) {
+    .about__grid { grid-template-columns: 1fr; gap: 24px; }
+    .about__photo { order: -1; height: 40vh; height: 40svh; justify-self: start; }
+  }
   /* Grade on portrait tablets: wheel above, footage full width below */
   @media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
     .gradegrid { grid-template-columns: 1fr; gap: 4vh; }
     .gimg:nth-child(2) { margin-top: 0; }
+    .about__photo { height: 48vh; }
   }
 </style>
 </head>
@@ -413,8 +424,13 @@
   <section id="about" data-stop="About" class="cut pin about" data-g="bone">
     <div class="pin__in">
     <h2 class="sr-only">About</h2>
-    <p class="in" data-hl>I'm Ydan. Fast on the timeline, <mark class="mk">slow on the details.</mark></p>
-    <p class="in bio-todo">Bio coming soon.</p>
+    <div class="about__grid">
+      <div class="about__text">
+        <p class="in about__lead" data-hl>I'm Ydan. Fast on the timeline, <mark class="mk">slow on the details.</mark></p>
+        <p class="in about__bio">I'm a 20-year-old editor and university student based in the Philippines. I cut in DaVinci Resolve, mostly reels, with a few short films along the way, and every project is a chance to push the craft further.</p>
+      </div>
+      <figure class="in about__photo"><img src="assets/ydan.jpg" alt="Ydan Ganosa leaning against a wall on a city street, arms crossed" width="1000" height="1334" loading="lazy" decoding="async"></figure>
+    </div>
     </div>
   </section>
 
