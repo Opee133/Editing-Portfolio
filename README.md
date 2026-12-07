@@ -42,7 +42,7 @@ players on pages opened from a file.
 
 ## Still to do
 
-- Opening-screen clip and the frame-one still (currently placeholders).
+- The frame-one still (currently a placeholder).
 
 Note: on the local preview (127.0.0.1) YouTube refuses to play some videos and the site
 shows a "Watch on YouTube" fallback. On the live site all three play.

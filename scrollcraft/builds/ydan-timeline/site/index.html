@@ -160,8 +160,8 @@
   .ul::after { background: #FFF4D8; }
   /* Hero: the name split across the corners of a full-bleed frame of the footage */
   .hero__bg { position: absolute; inset: 0; overflow: hidden; }
-  .hero__bg img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.08); transition: transform 2.4s cubic-bezier(.16, 1, .3, 1); }
-  .is-intro .hero__bg img { transform: scale(1.18); }
+  .hero__bg img, .hero__bg video { width: 100%; height: 100%; object-fit: cover; display: block; background: #070802; transform: scale(1.08); transition: transform 2.4s cubic-bezier(.16, 1, .3, 1); }
+  .is-intro .hero__bg img, .is-intro .hero__bg video { transform: scale(1.18); }
   .hero__ph { position: absolute; inset: 0;
       background: radial-gradient(ellipse at 62% 46%, #1A1E0E 0%, #0D0F06 55%, #070802 100%); }
   .hero__ph::before { content: ""; position: absolute; inset: 0; opacity: .5;
@@ -169,6 +169,7 @@
   .hero__phtag { position: absolute; z-index: 1; right: var(--gutter); top: 50%; transform: translateY(-50%); font: 500 12px/1 var(--font-mono);
       color: var(--ink-soft); padding: 8px 11px; border-radius: 4px; background: var(--surface-2); }
   .hero__bg::after { content: ""; position: absolute; inset: 0; background:
+      linear-gradient(rgb(7 8 2 / .38), rgb(7 8 2 / .38)),
       linear-gradient(180deg, rgb(7 8 2 / .55), transparent 34%, transparent 58%, rgb(7 8 2 / .72)),
       radial-gradient(ellipse at 18% 88%, rgb(7 8 2 / .55), transparent 55%); }
   .hero__in { padding-top: 0; }
@@ -271,11 +272,18 @@
   .about__grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6vw; width: 100%; }
   .about .about__lead { color: var(--bone-ink); font-size: clamp(1.3rem, 2.4vw, 2rem); line-height: 1.3; letter-spacing: -.015em; max-width: 30ch; margin-bottom: 18px; }
   .about .about__bio { color: var(--ink-soft); font-size: clamp(1rem, 1.25vw, 1.15rem); line-height: 1.55; max-width: 42ch; }
+  .about .about__open { margin-top: 20px; }
+  .about__open a { display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 4px; background: #E3D9BC; color: var(--bone-ink); font: 500 15px/1.2 var(--font-display); text-decoration: none; }
+  .about__open a:hover { background: #D9CFB4; }
+  .about__dot { width: 8px; height: 8px; border-radius: 50%; background: #3F8F4A; box-shadow: 0 0 0 3px rgb(63 143 74 / .18); flex: none; }
   .about__photo { margin: 0; height: min(68vh, 640px); aspect-ratio: 3 / 4; border-radius: 2px; overflow: hidden; box-shadow: var(--e2); background: #E3D9BC; }
   .about__photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; display: block; }
   @media (max-width: 760px) {
     .about__grid { grid-template-columns: 1fr; gap: 24px; }
-    .about__photo { order: -1; height: 40vh; height: 40svh; justify-self: start; }
+    .about__grid { gap: 18px; }
+    .about__photo { order: -1; height: 33vh; height: 33svh; justify-self: start; }
+    .about .about__lead { margin-bottom: 12px; }
+    .about .about__open { margin-top: 14px; }
   }
   /* Grade on portrait tablets: wheel above, footage full width below */
   @media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
@@ -307,7 +315,7 @@
 </svg>
 
 <header class="hero" id="hero" aria-label="Intro">
-  <div class="hero__bg hero__bg--ph" id="heroBg" aria-hidden="true"><div class="hero__ph"></div></div>
+  <div class="hero__bg" id="heroBg" aria-hidden="true"><video class="hero__reel" id="heroReel" src="assets/reel.mp4" poster="assets/reel-poster.jpg" autoplay muted loop playsinline preload="auto" disablepictureinpicture></video></div>
   <div class="hero__in" id="heroIn">
       <h1 class="zname" id="name" aria-label="Ydan Ganosa"><span class="ln" aria-hidden="true" style="--i:0"><span>Ydan</span></span><span class="ln" aria-hidden="true" style="--i:1"><span>Ganosa</span></span></h1>
       <div class="zfoot" id="foot"><p>Video editor. Travel, sport and short-form, <mark class="mk" id="heroMk">cut one frame at a time.</mark></p><div class="zfoot__cta"><a class="btn" href="#contact" data-go="Contact">Work with me</a><a class="hero__more" href="#work" data-go="Walking Through Manila">See the work <span aria-hidden="true">&darr;</span></a></div></div>
@@ -428,6 +436,7 @@
       <div class="about__text">
         <p class="in about__lead" data-hl>I'm Ydan. Fast on the timeline, <mark class="mk">slow on the details.</mark></p>
         <p class="in about__bio">I'm a 20-year-old editor and university student based in the Philippines. I cut in DaVinci Resolve, mostly reels, with a few short films along the way, and every project is a chance to push the craft further.</p>
+        <p class="in about__open"><a href="#contact" data-go="Contact"><span class="about__dot" aria-hidden="true"></span>Open to freelance work</a></p>
       </div>
       <figure class="in about__photo"><img src="assets/ydan.jpg" alt="Ydan Ganosa leaning against a wall on a city street, arms crossed" width="1000" height="1334" loading="lazy" decoding="async"></figure>
     </div>
@@ -479,6 +488,12 @@
   }
   const qNow = () => mapQ(rNow());
 
+  // Hero reel: still frame only for reduced motion; pause it once the hero is off screen
+  const reel = $("heroReel");
+  if (reel) {
+    if (TC.reduced) { reel.removeAttribute("autoplay"); reel.pause(); }
+    else new IntersectionObserver(([e]) => { e.isIntersecting ? reel.play().catch(() => {}) : reel.pause(); }).observe(heroEl);
+  }
   Kit.cuts();
   Kit.grade($("wheel"), $("dot"), 6, 0, $("grade"));
   Kit.meters($("mL"), $("mR"), Sound.level); // real audio level when sound is on
