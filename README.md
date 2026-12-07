@@ -42,7 +42,7 @@ players on pages opened from a file.
 
 ## Still to do
 
-- The frame-one still (currently a placeholder).
+- Nothing left from the first review.
 
 Note: on the local preview (127.0.0.1) YouTube refuses to play some videos and the site
 shows a "Watch on YouTube" fallback. On the live site all three play.

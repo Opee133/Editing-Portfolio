@@ -24,7 +24,7 @@
     const CLIPS = [
       { s: 0, e: 180, n: "Cold_Open.mov" },
       { s: 180, e: 540, n: "Setup.mov" },
-      { s: 540, e: 1440, n: "Bataan_Jetski.mov", target: true },
+      { s: 540, e: 1440, n: "Walking_Manila.mov", target: true },
       { s: 1440, e: 1800, n: "Outro.mov" },
     ];
     let img = null;
