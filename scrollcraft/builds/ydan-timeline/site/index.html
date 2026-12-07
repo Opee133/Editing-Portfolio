@@ -9,14 +9,18 @@
 <meta property="og:description" content="Travel, sport and short-form edits, cut one frame at a time.">
 <meta property="og:url" content="https://opee133.github.io/Editing-Portfolio/">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://opee133.github.io/Editing-Portfolio/assets/XTnQznHOBnI.jpg">
+<meta property="og:image" content="https://opee133.github.io/Editing-Portfolio/assets/og-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Ydan Ganosa, video editor. Name over a dimmed city skyline with an editing timeline.">
+<meta name="twitter:image" content="https://opee133.github.io/Editing-Portfolio/assets/og-card.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#070802">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="512x512" href="assets/favicon-512.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
-<link rel="stylesheet" href="css/base.css?v=202612072345">
-<link rel="stylesheet" href="css/zoomkit.css?v=202612072345">
+<link rel="stylesheet" href="css/base.css?v=202612080100">
+<link rel="stylesheet" href="css/zoomkit.css?v=202612080100">
 <style>
   /* Locked accent: one orange for the whole site (playhead, buttons, accent grounds). Nothing changes it at runtime.
      For the timeline-red option instead: --accent: #E8382B; --accent-ink: #1C0605; */
@@ -149,6 +153,8 @@
   .word h2, .stat h2, .deliver h2 { text-transform: none; font-weight: 400; letter-spacing: -.045em; line-height: .92; }
   .word h2 { font-size: clamp(3.6rem, 11vw, 12rem); }
   .deliver h2 { font-size: clamp(3rem, 8.5vw, 9.5rem); }
+  .deliver__sub { margin-top: .5em; font-family: var(--font-display); font-size: clamp(1.6rem, 3.6vw, 3.25rem); font-weight: 500; letter-spacing: -.03em; line-height: 1.1; }
+  .deliver__sub .mk { padding: 0 .08em; margin: 0 -.08em; }
   .stat h2 { font-size: clamp(2.8rem, 7vw, 7.5rem); }
   .zcap h2 { font-weight: 400; letter-spacing: -.04em; }
   /* Grounds: olive (dark and accent) and cream */
@@ -329,9 +335,9 @@
     <canvas id="cv" aria-hidden="true"></canvas>
     <div class="zlayer">
       <div class="zcap zcap--a" id="capA"><h2><span class="ul" id="ulA">This is an edit.</span></h2><p>Thirty seconds on the timeline. At 30 frames a second, that is 900 frames.</p></div>
-      <div class="zcap zcap--b" id="capB"><h2><mark class="mk" id="mkB">I edit every one.</mark></h2><p>Zoomed in until a single frame fills the screen. That is where a cut becomes a decision.</p></div>
+      <div class="zcap zcap--b" id="capB"><h2><mark class="mk" id="mkB">I edit every single one.</mark></h2><p>Zoomed in until a single frame fills the screen. That is where a cut becomes a decision.</p></div>
       <div class="zscrim" id="scrim" aria-hidden="true"></div>
-      <div class="zcap zcap--c" id="capC"><h2>Frame one decides<br>if they stay.</h2></div>
+      <div class="zcap zcap--c" id="capC"><h2>From frame one, it decides<br>if they stay.</h2></div>
     </div>
   </div>
 </section>
@@ -446,11 +452,14 @@
   </section>
 
   <section data-stop="Contact" class="cut deliver" data-g="accent" id="contact">
-    <h2 class="in">Send me<br><mark class="mk">the footage.</mark></h2>
+    <div class="deliver__head">
+      <h2 class="in">Work with me</h2>
+      <p class="deliver__sub"><mark class="mk">Send me the footage.</mark></p>
+    </div>
     <div class="in job" aria-live="polite">
       <div class="job__top"><span>Your_Next_Edit.mp4</span><span id="rpct">0%</span></div>
       <div class="job__bar"><i id="rbar"></i></div>
-      <div class="job__meta" id="rmeta">1920×1080 · 30 fps · H.264 · rendering</div>
+      <div class="job__meta" id="rmeta">1080×1920 · 30 fps · H.264 · rendering</div>
     </div>
     <div class="done" id="done">
       <div class="contact-row"><a class="btn" href="mailto:ydanganosa28@gmail.com">Email me</a><span class="email">ydanganosa28@gmail.com</span></div>
@@ -467,14 +476,14 @@
 
 
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
-<script src="js/smooth.js?v=202612072345"></script>
-<script src="js/tc.js?v=202612072345"></script>
-<script src="js/zoomkit.js?v=202612072345"></script>
-<script src="js/sound.js?v=202612072345"></script>
+<script src="js/smooth.js?v=202612080100"></script>
+<script src="js/tc.js?v=202612080100"></script>
+<script src="js/zoomkit.js?v=202612080100"></script>
+<script src="js/sound.js?v=202612080100"></script>
 <script>
 (() => {
   const $ = (id) => document.getElementById(id);
-  const stage = $("stage"), Z = Kit.zoom($("cv"), { img: "assets/frame-one.jpg" });
+  const stage = $("stage"), Z = Kit.zoom($("cv"), { img: "assets/frame-one.jpg?v=2" });
   const name = $("name"), foot = $("foot"), heroEl = $("hero"), heroIn = $("heroIn");
   const stageMax = () => stage.offsetHeight - innerHeight;
   const rNow = () => Kit.clamp((scrollY - stage.offsetTop) / stageMax());   // raw scroll through the stage

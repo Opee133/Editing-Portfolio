@@ -159,7 +159,7 @@
       const now = rp >= 0.999;
       if (now !== complete) {
         complete = now;
-        meta.textContent = now ? "1920×1080 · 30 fps · H.264 · render complete" : "1920×1080 · 30 fps · H.264 · rendering";
+        meta.textContent = now ? "1080×1920 · 30 fps · H.264 · render complete" : "1080×1920 · 30 fps · H.264 · rendering";
         done.classList.toggle("on", now);
       }
     };

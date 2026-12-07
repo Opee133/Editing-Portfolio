@@ -94,7 +94,7 @@
       units.push({ type: "pin", sec, headMk, para, words: para ? [...para.querySelectorAll(".hw")] : [], loose });
     });
     // markers outside pins that scroll with the page (e.g. the contact heading)
-    document.querySelectorAll("main .cut:not(.pin) h2 .mk").forEach((m) => units.push({ type: "flow", el: m }));
+    document.querySelectorAll("main .cut:not(.pin) h2 .mk, main .cut:not(.pin) .deliver__sub .mk").forEach((m) => units.push({ type: "flow", el: m }));
   }
   let hlAcc = 0, hlQueued = false;
   function emitHl(v) {
